@@ -14,7 +14,7 @@ The register covers **109 bibliographic records**. The literature cutoff is **8 
 
 ## Reading and verifying an entry
 
-The `record_id` field links each CSV row to the same entry in the PDF and LaTeX table. The `citation_key` links it to the manuscript bibliography. E001–E108 retain their original identifiers. Biber’s *Variation across Speech and Writing* (1988) is E109.
+The `record_id` field links each CSV row to the same entry in the PDF and LaTeX table. The `citation_key` links it to the manuscript bibliography. E000–E108 retain their original identifiers. Biber’s *Variation across Speech and Writing* (1988) is E000.
 
 Each entry describes the languages and varieties examined, the dataset or study population, the classification target and label granularity, the model or analytical method, and the evaluation design. The `principal_finding` and `important_limitations` fields should be read together, particularly when comparing results across datasets, languages or supervision conditions.
 
