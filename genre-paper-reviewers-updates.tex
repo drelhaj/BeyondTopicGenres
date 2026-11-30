@@ -1,0 +1,1265 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\documentclass[
+  journal=nlp,
+  manuscript=survey-paper,
+  year=2026,
+  volume=32,
+]{cup-journal}
+
+\usepackage[T1]{fontenc}
+\usepackage[british]{babel}
+\usepackage{csquotes}
+\usepackage{amsmath}
+\usepackage[nopatch]{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{pdflscape}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{etoolbox}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash\hspace{0pt}}p{#1}}
+
+\newcommand{\term}[1]{\emph{#1}}
+\newcommand{\system}[1]{\textsc{#1}}
+\newcommand{\dataset}[1]{\textsc{#1}}
+\newcommand{\ie}{i.e.,\ }
+\newcommand{\eg}{e.g.,\ }
+
+\setlist{itemsep=2pt,topsep=4pt}
+
+\title{Beyond Topic: A Critical Survey of Text Genre Classification
+in NLP Across Taxonomies, Languages, and Domains}
+
+% Keep anonymous while the manuscript is under anonymous review
+\author{Mo El-Haj}
+\affiliation{VinUniversity, Vietnam \\ Lancaster University, UK}
+\email{m.el-haj@lancaster.ac.uk}
+
+\addbibresource{beyond_topic.bib}
+
+\keywords{text genre classification, automatic genre identification,
+register, multilingual NLP, domain generalisation,
+hierarchical classification, large language models, evaluation}
+
+\begin{document}
+
+\begin{abstract}
+Text genre classification concerns the communicative activity realised by a text, rather than its subject matter alone. Its evaluation is consequently a problem of measurement: a classifier may reproduce genre labels by recognising functional organisation, but it may also exploit topic, source, layout, language, or collection-specific regularities. This critical survey examines a curated collection of 109 bibliographic records published or circulated between 1988 and 2026, distinguishing direct classification evidence from supporting resources and applications and from adjacent uses of the term \emph{genre}. We synthesise research on definitions, taxonomies, annotation, dataset construction, linguistic features, classical learning, multilingual Transformers, large language models, and open or definition-specified label spaces. Three findings organise the analysis. First, taxonomies and annotation procedures determine which version of genre a benchmark measures. Second, strong within-dataset performance does not establish stability across topics, sources, corpora, languages, or label inventories. Third, increasingly flexible models introduce additional dependencies on supervision, label descriptions, calibration, and model selection. We develop a construct-centred evaluation framework that links scientific claims to appropriate splits, diagnostic controls, and reporting practices. An accompanying evidence register summarises the documented attributes of every bibliographic item. The resulting agenda treats progress as a combination of predictive accuracy, valid evidence, generalisation, uncertainty management, and demonstrated downstream utility.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:introduction}
+
+A news report, an editorial, a product review, a tutorial, and a personal narrative may concern the same event while performing different communicative activities. Conversely, texts with a shared communicative function may address unrelated subjects. Automatic genre identification attempts to recognise these functional and conventional distinctions. Its central difficulty is therefore not simply learning another document-classification label: the available signals may identify a text's topic, publisher, platform, or production process more readily than its genre.
+
+Early computational studies demonstrated that surface measurements, lexical frequencies, punctuation, and structural cues could discriminate broad text categories \citep{karlgren-cutting-1994-recognizing,kessler-etal-1997-automatic,stamatatos-etal-2000-automatic,dewdney-etal-2001-form}. Subsequent work investigated character and word $n$-grams, part-of-speech distributions, syntactic features, URLs, HTML, and visual layout \citep{feldman-etal2009part,kanaris-stamatatos2007webpage,levering-etal2008using,abramson-aha2012whats,cimino-etal-2017-identifying}. Multilingual pretrained encoders extended cross-lingual transfer, while instruction-tuned large language models (LLMs) enabled classification through natural-language descriptions and in-context examples \citep{repo-etal-2021-beyond,ronnqvist-etal-2021-multilingual,kuzman-etal2023automatic,henriksson-etal2024automatic}. These developments broaden the practical reach of genre classification without resolving what a successful prediction demonstrates.
+
+The distinction matters empirically. Web-genre collections with similarly named labels can support poor cross-corpus transfer, and agreement on randomly sampled webpages can be lower than agreement on selected exemplars \citep{sharoff-etal-2010-web}. Changing topic--genre associations can substantially reduce classification performance \citep{petrenz-webber-2011-squibs}. Related failures persist with pretrained encoders and in-context LLMs \citep{roussinov-sharoff-2023-bert,roussinov-etal-2025-controlling}. These findings motivate a question that runs through this survey: under which conditions does predictive agreement provide evidence of communicative genre recognition, rather than reproduction of a collection's incidental regularities?
+
+Our scope is computational work linking textual categories to communicative purpose, situation, conventional form, or functionally related linguistic variation. We retain distinctions between genre and register where they affect the operational target. Literary subgenre classification is treated as an adjacent tradition because its labels may combine communicative form, content, historical convention, and reader expectations. Film categories and symbolic music modelling are boundary references, not evidence about the communicative genre of a text.
+
+The closest existing survey, \citet{kuzman-ljubesic2025automatic}, provides an account of genre definitions, annotation schemata, datasets, features, and identification methods. The edited volume of \citet{mehler-etal2010genres} provides a complementary foundation in web-genre research. The present article builds on those descriptive perspectives by organising the literature around the interpretation of experimental evidence. It asks how taxonomies operationalise the target, which correlations make a benchmark learnable, and which evaluations support transfer beyond the original collection. Recent work on multilingual resources, LLM-assisted annotation, historical documents, and definition-guided prediction is considered within this framework rather than as a separate catalogue of newer architectures.
+
+Table~\ref{tab:perspective} makes this analytical emphasis explicit. The comparison concerns the questions pursued here; it does not assume that earlier surveys omit every issue in the right-hand column.
+
+\begin{table}[tbp]
+\centering
+\small
+\caption{From a descriptive map of genre identification to the construct-centred questions developed in this survey. These perspectives are complementary.}
+\label{tab:perspective}
+\begin{tabularx}{\textwidth}{@{}p{0.19\textwidth}YY@{}}
+\toprule
+Dimension & Descriptive question & Construct-centred question \\
+\midrule
+Definitions and labels & Which genres, registers, and annotation schemes are used? & Which communicative distinctions does each scheme operationalise, and what does it collapse? \\
+Resources & Which corpora and languages are available? & Which populations, units, and sampling decisions do their results represent? \\
+Methods & Which features and model families predict the labels? & Which valid or incidental signals can explain their predictions? \\
+Generalisation & Where have systems been evaluated? & Which factors change, and which factors remain uncontrolled, in each transfer claim? \\
+New label spaces & How are unfamiliar categories rejected or described? & How do definitions, candidate selection, and hierarchy alter the evidence available at inference? \\
+Practical value & Which applications use genre information? & Which controls establish the contribution of genre rather than correlated metadata? \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The survey addresses six questions:
+\begin{enumerate}[label=\textbf{RQ\arabic*:},leftmargin=*]
+    \item What does \term{genre} denote in NLP, and how can it be distinguished from topic, domain, register, style, medium, and source?
+    \item How do flat, hierarchical, multi-label, faceted, and continuous representations alter the learning problem?
+    \item What evidence do existing datasets provide, and where do annotation, sampling, and comparability limit inference?
+    \item Which feature families and model classes have been effective, and what do their successes reveal about the signals being learned?
+    \item How robust are systems across topics, sources, corpora, languages, time periods, and previously unseen labels?
+    \item What evaluation and reporting practices are needed for scientifically credible progress?
+\end{enumerate}
+
+The article makes four analytical contributions. It separates the intended communicative construct from the labels and observable cues through which a model encounters it. It integrates evidence on taxonomy design, annotation, shortcut learning, multilingual transfer, and changing label spaces. It links recurrent failure modes to a claim-specific evaluation matrix and reporting checklist. Finally, it supplies a record-level evidence register covering the complete 109-item bibliography, with structured study attributes and evidence roles. The register supports inspection of the collection; it does not convert a curated survey into an exhaustive census or a quantitative meta-analysis.
+
+The central argument is that genre classification should be evaluated as measurement of a communicative construct under specified conditions of variation. Accuracy remains essential, but its interpretation depends on label validity, the evidence available to the model, and the population to which the result is intended to generalise.
+
+
+\section{Scope and review method}
+\label{sec:method}
+
+\subsection{Review design and evidential scope}
+
+This article presents a critical synthesis of 109 bibliographic records
+spanning 1988--2026. Selection is contribution-based: the collection brings
+together work that informs the definition, representation, prediction,
+evaluation, or downstream use of communicative text genre and register.
+It includes classification studies, annotation and resource papers,
+linguistic analyses, downstream applications, an edited volume, theses,
+preprints, and shared-task manuscripts. The objective is to compare
+research traditions and experimental assumptions rather than to compile
+an exhaustive publication census or pool classification scores.
+
+The review follows a purposive, contribution-based approach rather than a systematic-review protocol. Its objective is to identify and critically compare studies that provide evidence relevant to the research questions, including studies that expose limitations in the operationalisation or evaluation of genre. Consequently, the retained collection should not be interpreted as an exhaustive or statistically representative sample of all publications in the field. The literature identification process and the retrospective characterisation of the retained collection are distinguished below.
+
+
+A bibliographic record is distinguished from an independent experiment.
+Publications may reuse a dataset, develop related systems, or describe
+successive stages of a research programme. The synthesis therefore
+considers each finding in relation to its target construct, document
+population, taxonomy, supervision regime, and evaluation design.
+
+\subsection{Literature identification and thematic coverage}
+
+The collection was developed through purposive literature identification conducted between 1 July and 8 September 2026, with 8 September 2026 serving as the literature cutoff. The ACL Anthology and Google Scholar served as the primary search sources, complemented by targeted searches of relevant academic journals and conference proceedings. The literature covered major NLP and computational linguistics venues, including ACL, EACL, NAACL, EMNLP, COLING, LREC, Findings of the Association for Computational Linguistics, SemEval, and specialised workshops, alongside journals concerned with corpus linguistics, information science, and related research areas. Academic books, edited volumes, and publicly accessible author manuscripts were also considered where relevant.
+
+No lower publication-date limit was imposed, allowing foundational theoretical and computational contributions to be considered alongside contemporary research. Selection was guided by the relevance of each publication to the research questions and its contribution to the synthesis, rather than by publication recency or the occurrence of particular keywords alone.
+
+
+Five thematic areas organise the retained literature: foundational classification research; taxonomies, annotation, and resources; multilingual and language-specific studies; modern modelling, robustness, and explanation; and downstream applications and corpus infrastructure. These areas guided the thematic expansion of the collection and the subsequent organisation of the synthesis.
+
+
+Literature identification combined targeted keyword searches with reference-based discovery. Search terminology combined expressions such as ``text genre classification'', ``automatic genre identification'', and ``register classification'' with terms relating to the five thematic areas. Broader terminology was used to identify relevant theoretical, linguistic, and methodological contributions that did not necessarily contain explicit genre-classification terminology.
+
+Targeted backward reference checking complemented keyword-based identification, including examination of the bibliography of the survey by \citet{kuzman-ljubesic2025automatic} and follow-up searches for foundational and methodologically relevant publications. This procedure supported the identification of potentially overlooked contributions and extended coverage beyond publications retrieved through explicit genre and register terminology. Candidate publications were assessed against the research questions and the contribution-based selection criteria described in the following subsection.
+
+
+Table~\ref{tab:query-coverage} provides a retrospective thematic characterisation of the retained bibliography. The Boolean expressions were applied to the titles of publications already included in the collection; they do not represent the original database search queries, search-result counts, or screening outcomes. Their purpose is to make the thematic composition of the collection inspectable and to identify overlap among the research areas represented in the survey.
+
+The expressions combine genre and register terminology with task, resource, language, modelling, or application terms. Additional branches accommodate supporting studies whose titles do not contain either \term{genre} or \term{register}, including work on functional text dimensions, class explanations, domain similarity for parsing, and web-corpus construction. A separate expression characterises the adjacent literary and non-textual tasks used to clarify the scope of the survey.
+
+
+For reproducible counting, the expressions are evaluated against the
+titles in the retained bibliography. Matching is case-insensitive;
+diacritics are removed, punctuation and hyphens are replaced with spaces,
+and repeated whitespace is collapsed. A terminal asterisk denotes a
+word-prefix match, while a quoted expression matches consecutive words
+after normalisation. In Table~\ref{tab:query-coverage}, G abbreviates
+(\texttt{genre* OR register*}). 
+These expressions define the retrospective keyword-coverage calculations reported here. They are not presented as a reproducible database retrieval strategy and cannot establish the recall or completeness of the original literature identification process.
+
+
+The thematic coverage analysis complements the literature identification procedure by documenting the distribution of retained publications across the five research areas. Publications identified through reference checking or broader theoretical searches may fall outside these title-matching expressions. Their eligibility is determined by their substantive contribution to the research questions rather than by a requirement to match a particular expression.
+
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{@{}p{0.07\textwidth}p{0.83\textwidth}r@{}}
+
+
+\caption{Thematic keyword coverage of the retained bibliography. Expressions are applied to publication titles to characterise the distribution of the reviewed literature across research areas. Q1--Q5 characterise the main records, while QB characterises boundary records. Counts represent matches within the retained collection rather than search retrieval yields and may overlap across thematic families.}
+\label{tab:query-coverage}\\
+
+\toprule
+ID & Thematic family and title-matching expression & Matches ($n$) \\
+\midrule
+\endfirsthead
+
+\multicolumn{3}{l}{
+    \small\itshape Table~\ref{tab:query-coverage} continued
+}\\
+\toprule
+ID & Thematic family and title-matching expression & Matches ($n$) \\
+\midrule
+\endhead
+
+\midrule
+\multicolumn{3}{r}{
+    \small\itshape Continued on the next page
+}\\
+\endfoot
+
+\bottomrule
+\endlastfoot
+
+Q1 &
+\textbf{Foundations and automatic classification.}\newline
+\texttt{G AND (classif* OR identif* OR recogni* OR detect* OR categor*)}
+& 60 \\
+
+\addlinespace
+
+Q2 &
+\textbf{Taxonomies, annotation, resources, and conceptual variation.}
+\newline
+\texttt{(G AND (taxonom* OR annotat* OR corp* OR collect* OR dataset*
+OR "data set*" OR variation OR evolution OR situational
+OR "empirical stud*" OR survey OR schem*))
+OR "functional text dimension*"
+OR "variation across speech and writing"}
+& 31 \\
+
+\addlinespace
+
+Q3 &
+\textbf{Multilingual, cross-lingual, and language-specific research.}\newline
+\texttt{G AND (multiling* OR "multi ling*" OR "cross ling*"
+OR "cross language" OR monoling* OR "language specific"
+OR translat* OR "zero shot" OR "target language")}
+& 19 \\
+
+\addlinespace
+
+Q4 &
+\textbf{Modern modelling, robustness, and explanation.}\newline
+\texttt{(G AND (transformer* OR bert* OR llm*
+OR "large language model*" OR neural OR "deep learning"
+OR robust* OR stable OR confidence OR adversarial OR "open set"
+OR "out of domain" OR "domain transfer" OR "zero shot"
+OR "semi supervised" OR hierarch* OR structur*))
+OR (explain* AND class* AND attribution*)
+OR "semeval 2023 task 3"}
+& 25 \\
+
+\addlinespace
+
+Q5 &
+\textbf{Downstream applications and corpus infrastructure.}\newline
+\texttt{(G AND (pars* OR translat* OR summar* OR extract*
+OR "question answer" OR pretrain* OR "pre train*"
+OR "web data" OR "parallel data" OR "web crawl*"
+OR "subject based" OR pipeline OR "web comment*"))
+OR ("domain similarity" AND pars*)
+OR ("web corp*" AND (linguist* OR nlp))}
+& 17 \\
+
+\addlinespace
+
+QB &
+\textbf{Literary and non-textual boundary cases.}\newline
+\texttt{(G AND (literar* OR novel* OR "folk song*" OR film*
+OR movie* OR "book summar*")) OR "symbolic music"}
+& 8 \\
+
+\midrule
+
+\multicolumn{2}{l}{
+    Unique main records covered by the union of Q1--Q5
+} & 89 \\
+
+\multicolumn{2}{l}{
+    Additional boundary records covered by QB
+} & 8 \\
+
+\multicolumn{2}{l}{
+    Additional shared-task publications
+} & 12 \\
+
+\midrule
+
+\multicolumn{2}{l}{
+    \textbf{Total bibliographic records}
+} & \textbf{109} \\
+
+\end{longtable}
+\endgroup
+
+
+The five main expressions produce 152 record--query matches across 89 distinct main records because individual publications can contribute to more than one thematic area. Together with the eight boundary records and twelve shared-task publications, the final evidence base comprises $89 + 8 + 12 = 109$ distinct bibliographic records.
+
+
+
+Freely accessible full texts were prioritised, including publisher-hosted articles, publicly available preprints, and accessible author manuscript versions. Where publisher-hosted articles were inaccessible, alternative accessible versions were sought. Publications for which sufficient methodological or empirical information could not be obtained were excluded from the corresponding evidence synthesis. Accessibility was therefore a practical coverage consideration rather than a scientific quality criterion.
+
+The unit of inclusion was the bibliographic contribution rather than its publication version. Preprints, accepted manuscripts, and subsequently published versions of the same contribution were treated as a single record. Where available, stable published versions were preferred for bibliographic referencing. The bibliography identifies the version or publication source used, while the evidence register distinguishes publication status, study characteristics, and the role of each contribution in the synthesis.
+
+
+\subsection{Selection criteria and evidence roles}
+
+Inclusion is based on an identifiable contribution to at least one
+component of the survey's analytical framework: the communicative
+construct; taxonomy or annotation; dataset construction and sampling;
+linguistic or structural evidence; automatic prediction; generalisation
+and uncertainty; or downstream use. Keyword occurrence alone does not
+establish relevance. Conversely, a supporting study need not use
+\term{genre} in its title when its methods or findings inform a specific
+issue analysed in the survey. This principle accommodates methodological
+and infrastructure contributions without treating them as direct
+genre-classification experiments.
+
+Each record has one primary evidence role, reflecting its use in this
+article. \term{Direct evidence} concerns the prediction or evaluation
+of communicative text genre or register, including transfer, robustness,
+and changing label spaces. \term{Supporting evidence} concerns resources,
+annotation frameworks, linguistic analyses, surveys, diagnostic methods,
+or downstream applications. \term{Boundary evidence} concerns an
+adjacent classification target whose relationship to communicative text
+genre requires qualification. These roles are not quality rankings or
+indicators of peer-review status. A resource paper can include
+classification experiments, and a classifier paper can also evaluate
+a downstream application.
+
+
+The register contains 68 direct, 33 supporting, and 8 boundary records. Of the 101 direct or supporting records, 12 are additional shared-task publications, leaving the 89 main records covered by Q1--Q5. The thematic query families and evidence roles therefore describe different aspects of the same collection and should not be added together.
+
+
+Literary studies are retained as boundary evidence where their categories
+combine narrative convention, content, affect, or cultural history rather
+than the communicative distinctions used in web-register classification
+\citep{hettinger-etal2015genre,kim-etal-2017-investigating,
+monte-serrat-etal-2021-machine}. Film-category prediction and symbolic
+music modelling likewise clarify the limits of the target construct
+\citep{battu-etal-2018-predicting,
+rodriguez-bribiesca-etal-2021-multimodal,zeng-etal-2021-musicbert}.
+These records support conceptual comparison, not claims about
+communicative text-genre recognition.
+
+\subsection{Evidence register and machine-readable companion}
+
+Table~\ref{tab:evidence-register} provides one row for each bibliographic record, identified by a stable record identifier and citation key. The accompanying machine-readable register records bibliographic details, language coverage, dataset or document population, taxonomy type and label granularity, model family and inputs, supervision conditions, evaluation design, principal findings, methodological limitations, and primary evidence role.
+
+For studies supporting the principal empirical conclusions, the register additionally identifies the reported evaluation metrics, relevant numerical results, and original source locations, including the comparative results presented in Table~\ref{tab:transfer-evidence}. Information is recorded at the level of specificity supported by the reviewed publications. Information that could not be established from the available material is distinguished from information not reported by the original publication. Evidence-role assignments are analytical coding decisions reflecting how each record contributes to the survey and do not necessarily correspond to categories used by the original authors.
+
+
+The machine-readable evidence register is publicly available at
+\url{https://github.com/drelhaj/BeyondTopicGenres}.
+The CSV records all 109 bibliographic items together with their
+citation keys, bibliographic details, study characteristics,
+principal findings, methodological limitations, and evidence roles,
+providing an inspectable companion to Appendix~\ref{app:evidence}.
+
+
+
+\subsection{Publication status, dependence, and interpretation}
+
+
+
+Twelve records concern AraGenre 2026, comprising the shared-task overview and eleven system descriptions publicly available through OpenReview at the time of literature identification. Their inclusion reflects the relevance of the benchmark to hierarchical, multilingual, and definition-guided genre classification under changing label inventories. The collection covers all accepted system papers rather than a subset selected according to system performance or leaderboard position.
+
+These papers were subsequently published in the official proceedings accessible through the ACL Anthology. The published versions replace the corresponding OpenReview manuscripts without increasing the number of distinct bibliographic contributions. Publication status and version information are recorded separately from thematic relevance and evidence role.
+
+
+
+Systems evaluated on the same shared task provide comparisons within
+a common benchmark, not independent replications of that benchmark's
+validity. The same distinction applies to publications reusing a
+corpus, taxonomy, or annotation scheme. Shared-task findings are
+therefore considered alongside evidence from other datasets, languages,
+and supervision regimes rather than given additional weight simply
+because several systems report them.
+
+Reported quantities remain within their original experimental scope.
+We distinguish in-collection evaluation from cross-topic, cross-source,
+cross-corpus, cross-lingual, temporal, open-set, and unseen-label
+evaluation, retaining differences in granularity, averaging, annotation,
+and supervision. No pooled performance estimate is calculated.
+Recommendations in Sections~\ref{sec:evaluation} and~\ref{sec:agenda}
+are our synthesis of the reviewed methodological issues rather than
+claims that every source implements the proposed controls.
+
+\section{What is the object being classified?}
+\label{sec:construct}
+
+\subsection{Genre as communicative action and conventional form}
+
+The most durable computational definition associates genre with shared communicative purpose, conventional production and reception, and recurrent form. In this view, genre is not a property located in a single word or grammatical construction. It is a socially recognised configuration whose textual manifestations can nevertheless provide predictive cues. \citet{kessler-etal-1997-automatic} describe genres through bundles of facets and test whether surface cues can recover them. \citet{dewdney-etal-2001-form} emphasise conventions of presentation, format, and style. Later web-corpus work connects labels to author purpose, socially recognised function, conventional form, or the communicative situation \citep{egbert-etal2015developing,kuzman-etal-2022-ginco}.
+
+This definition has two consequences. First, a model normally observes effects of genre, not communicative purpose itself. Pronouns, tense, clause structure, punctuation, headings, links, and layout are evidence because they are recurrently selected in particular situations. Second, no individual cue is constitutive. A question mark can occur in an interview, a forum post, a rhetorical argument, or a quiz. What matters is the patterned co-occurrence of cues within a socially interpretable activity.
+
+Foundational experiments established the feasibility of this indirect measurement. \citet{karlgren-cutting-1994-recognizing} used simple metrics and discriminant analysis on the Brown Corpus. \citet{kessler-etal-1997-automatic} compared lexical and surface evidence across a faceted taxonomy and found some categories, such as reportage and fiction, more separable than others. \citet{wolters-kirsten-1999-exploring} examined part-of-speech and content-word features in German, but warned that corpus heterogeneity and sparsity limited general conclusions. \citet{dewdney-etal-2001-form} combined language and presentation features for seven genres. These studies matter less for their historical accuracy figures than for the measurement question they opened: which observable properties remain genre-indicative when content and collection change?
+
+\subsection{An operational measurement model}
+
+Genre classification can be expressed as a measurement problem. Let $G$ denote the intended genre construct and let $Y$ denote the label assigned under a particular annotation scheme. A system observes a representation
+
+\begin{equation}
+X = (X_{\mathrm{function}}, X_{\mathrm{topic}}, X_{\mathrm{source}},
+X_{\mathrm{form}}, X_{\mathrm{language}}, X_{\mathrm{time}}),
+\end{equation}
+
+where the components are conceptual rather than directly separable feature vectors. The classifier estimates $\hat{Y}=f(X)$. Predictive agreement between $\hat{Y}$ and $Y$ shows that the available information is sufficient to reproduce the annotation under the test distribution. It does not, by itself, identify which component carried the decision or establish that $Y$ is a complete measure of $G$.
+
+This formulation clarifies two distinct validity questions. \term{Label validity} asks whether the annotation scheme and unit adequately represent the communicative distinction of interest. \term{Evidence validity} asks whether the model's decision depends on cues that should remain relevant in the intended population. A dataset can have carefully defined labels and still permit source leakage. Conversely, a model can use linguistically plausible features while being evaluated against labels that collapse hybrid or internally varying documents.
+
+The status of form must be decided rather than assumed. Layout and markup may be conventional realisations of a genre, in which case removing them discards valid evidence. They may instead identify a website template that will not transfer, in which case they are provenance shortcuts. The appropriate judgement depends on the claim. This is why a construct-centred evaluation reports text-only, structure-aware, and source-only evidence separately where possible, then tests the groups across which invariance is expected.
+
+\subsection{Genre, register, text type, and style}
+
+The literature does not use one stable terminology. In corpus linguistics, \term{register} commonly denotes a variety associated with a situation of use and functionally related patterns of language. In automatic genre identification, \term{genre} often names the text-external class to be predicted even when its linguistic realisation is not directly interpretable. \citet{sharoff2021genre} makes this distinction explicit: genre supports classification from a text-external perspective, while register analysis links communicative functions to text-internal linguistic features.
+
+Other work treats genre and register as near-synonyms for practical purposes, particularly in web classification \citep{laippala-etal-2019-toward,repo-etal-2021-beyond}. This is defensible when the operational labels and evidence are stated, but terminological substitution does not eliminate theoretical differences. A register category may be defined through situational parameters, a genre through a socially recognised name or communicative purpose, a text type through linguistic configuration, and style through manner of expression. The same dataset can mix these principles.
+
+The issue is not resolved by choosing one preferred word. It is resolved by reporting the operational relationship among situation, function, form, and label. Table~\ref{tab:constructs} gives the distinctions used in this survey.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Analytical distinctions. Actual datasets may combine several rows.}
+\label{tab:constructs}
+\begin{tabularx}{\textwidth}{@{}p{0.16\textwidth}YY@{}}
+\toprule
+Concept & Primary question & Typical evidence or risk \\
+\midrule
+Genre & What conventional communicative activity does the text instantiate? & Purpose, organisation, recognised form; risk of treating a source label as the construct. \\
+Register & In what situation is language used, and which linguistic choices are functionally associated with it? & Participants, mode, setting, purpose, lexico-grammar; risk of forcing continuous variation into fixed classes. \\
+Topic & What is the text about? & Content words and entities; major shortcut for genre prediction. \\
+Domain & In which subject area, institution, or data environment does the text occur? & Medicine, law, politics, a platform, or a corpus source; often conflates topic, provenance, and genre. \\
+Style & How is the text expressed? & Lexical, syntactic, rhetorical, and aesthetic choices; can reflect author, audience, genre, or period. \\
+Medium/form & Through which channel or physical/digital arrangement is it realised? & Spoken, written, HTML, visual layout; predictive but not always genre-defining. \\
+Provenance & Where was the instance collected? & Website, publication, section, URL pattern; can make a benchmark artificially easy. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{The boundary with topic and domain}
+
+Genre is frequently described as orthogonal to topic, but this should be interpreted as a conceptual distinction, not a claim of statistical independence. News reports can concern sport, medicine, or elections; instructions can concern software or cooking. In actual corpora, however, some combinations are much more frequent than others. A training set can consequently reward topic words that happen to predict a genre label.
+
+The problem was recognised early. \citet{lee-myaeng2002text} used subject- and genre-labelled data to distinguish subject-revealing from genre-revealing features, and found remaining confusions where subject terms were shared. \citet{finn-kushmerick2003learning} evaluated transfer across topic domains. \citet{petrenz-webber-2011-squibs} then formalised stability under changes in the topic--genre distribution as an evaluation criterion. Their point remains central: random held-out accuracy estimates performance under approximately the same joint distribution; it does not establish that the model has learned a topic-independent genre function.
+
+The term \term{domain} introduces a further ambiguity. It may mean subject matter, institutional setting, source corpus, language variety, or any train--test mismatch. In machine translation, \citet{van-der-wees-etal-2015-translation} note that provenance-based domains often combine topic and genre. In Universal Dependencies, some metadata values labelled as genres are actually closer to topic or medium, motivating later instance-level reannotation \citep{danilova-stymne-2023-ud}. Claims of ``cross-domain'' genre generalisation are scientifically useful only when the changing factors are named.
+
+\subsection{Categorical, linguistic, and functional representations}
+
+Atomic labels are convenient for supervised learning, but they imply that categories are discrete and sufficiently homogeneous. Web texts often violate that assumption. A page may combine promotion, instruction, personal narrative, and reader interaction; a historical magazine page may contain several separately functioning items; even a single news article can mix reporting and evaluation.
+
+Three representational responses appear in the literature. The first is hierarchical classification, in which broad categories constrain or organise fine-grained labels \citep{egbert-etal2015developing,wu-etal-2010-fine-grained}. The second is multi-label annotation, which allows a document to instantiate more than one register or genre \citep{laippala-etal-2019-toward,kuzman-etal-2022-ginco}. The third replaces or supplements named categories with dimensions. Functional Text Dimensions represent degrees of communicative function and allow familiar genres to emerge as configurations in a multidimensional space \citep{sharoff2018functional}. Prototype-based discourse functions offer a related account in which labels have central and peripheral instances \citep{haider-palmer-2017-modeling}.
+
+An important theoretical distinction concerns how the dimensions themselves are established. The multidimensional analysis introduced by \citet{biber1988variation} provides a foundational account of linguistic variation across spoken and written texts. Rather than beginning with predefined communicative dimensions, this approach identifies patterns of co-occurrence among linguistic features through factor analysis and subsequently interprets the resulting dimensions in functional terms. Texts receive scores along these empirically derived dimensions, allowing registers to be compared through their linguistic profiles without assuming that each register constitutes a homogeneous or discrete category.
+
+This differs from both categorical genre classification and the Functional Text Dimensions (FTD) framework of \citet{sharoff2018functional}. Categorical classification predicts membership in conventional or operationally defined categories. Biber's multidimensional analysis characterises linguistic variation through empirically derived dimensions, whereas FTD begins with predefined communicative functions and represents texts according to the degree to which those functions are realised. Although all three approaches can reveal systematic relationships between language and communicative activity, their measurement targets and procedures are different.
+
+These distinctions have direct consequences for validation. Categorical classification requires evidence that the labels adequately represent the intended communicative distinctions and that predictions generalise beyond incidental collection-specific correlations. Multidimensional linguistic analysis requires evidence of the stability, interpretability, and reproducibility of the derived dimensions across samples and populations. Functional dimensional prediction requires reliable annotation of the predefined functions and evidence that predicted scores recover the corresponding functional profiles. Agreement with categorical labels alone is therefore insufficient to validate a dimensional representation, just as the recovery of linguistic co-occurrence patterns does not independently establish conventional genre membership.
+
+
+Recent work pushes the argument further. Using 23 situational parameters on multilingual web data, \citet{henriksson-etal-2024-discrete} identify broad situational clusters but find substantial variation within conventional register labels and no perfect one-to-one mapping. This does not show that categories are useless. It shows that class membership and within-class position answer different questions. A classifier that returns only one label can conceal several distinct properties of a text: functional gradience, hybrid membership, internal functional variation, and uncertainty about its classification.
+
+Functional gradience concerns the degree to which a communicative function is realised. Hybrid membership concerns the coexistence of multiple communicative functions or genre categories within the same classification unit. Internal functional variation concerns changes in communicative function across different segments of a document. Annotation uncertainty, by contrast, concerns the confidence or agreement with which these properties can be identified. For example, annotators may confidently agree that a product tutorial performs both instructional and promotional functions, whereas they may disagree about whether an internally homogeneous article constitutes reporting or opinion. The former represents hybrid membership; the latter reflects uncertainty in category assignment. These properties require distinct representations and should not be inferred from one another.
+
+
+Figure~\ref{fig:beyond-topic-framework} brings together
+the distinctions developed in this section. Communicative
+purpose defines the intended construct, while taxonomies
+and annotation determine how that construct becomes a
+classification target. Models operate on observable
+evidence, which can include both function-related features
+and incidental topic or source cues. Consequently, strong
+performance within one dataset is insufficient to establish
+that a classifier recognises communicative function.
+Evaluation across topics, sources, corpora, languages,
+and label inventories helps assess how far its predictions
+depend on the conditions represented during training.
+
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[
+  node distance=9mm and 12mm,
+  box/.style={draw,rounded corners=2pt,align=center,inner sep=7pt,
+    text width=.37\linewidth,font=\small},
+  wide/.style={draw,rounded corners=2pt,align=center,inner sep=7pt,
+    text width=.81\linewidth,font=\small},
+  flow/.style={-{Stealth[length=2mm]},line width=.6pt}]
+\node[box] (construct) {\textbf{Communicative distinction}\\Purpose, situation, conventional form};
+\node[box,right=of construct] (population) {\textbf{Target population}\\Sources, languages, periods, units};
+\node[box,below=of construct] (target) {\textbf{Operational target}\\Taxonomy, definitions, annotation};
+\node[box,below=of population] (observed) {\textbf{Observed evidence}\\Text, structure, metadata};
+\coordinate (mid) at ($(target.south)!0.5!(observed.south)$);
+\node[wide,below=9mm of mid] (prediction) {\textbf{Prediction and comparison}\\Agreement depends on labels, available inputs, and the split};
+\node[wide,below=of prediction] (evaluation) {\textbf{Claim-specific evaluation}\\Label audit; named shifts; controlled diagnostics; downstream tests};
+\draw[flow] (construct) -- (target);
+\draw[flow] (population) -- (observed);
+\draw[flow] (population.south west) -- (target.north east);
+\draw[flow] (target.south) -- (prediction.north -| target.south);
+\draw[flow] (observed.south) -- (prediction.north -| observed.south);
+\draw[flow] (prediction) -- (evaluation);
+\end{tikzpicture}
+\caption{The survey's analytical framework. A communicative distinction is operationalised through labels and annotation, while a model observes evidence shaped by the sampled population. Claim-specific evaluation examines whether prediction remains valid under the changes relevant to the intended use. The diagram represents our conceptual synthesis.}
+\label{fig:beyond-topic-framework}
+\end{figure}
+
+\section{Taxonomies and annotation}
+\label{sec:taxonomy}
+
+
+\subsection{The taxonomy is part of the hypothesis}
+
+A genre inventory is not a neutral list of targets. It determines which differences count, at what granularity, and under which theory. A scheme that separates reporting from opinion tests a functional contrast. A scheme that separates newspapers from magazines may encode source and format. A scheme that divides fiction into numerous subgenres but collapses academic writing into one class distributes resolution unevenly. Consequently, two models trained under different schemes do not solve the same task merely because both output ``genre''.
+
+The scale of this incompatibility is documented by the existing survey of automatic genre identification. Across 16 schemata, \citet{kuzman-ljubesic2025automatic} identify 177 labels, only 48 of which occur in more than one schema. The number should not be read as a definitive ontology of genre, because the schemes were developed for different corpora and uses. It does show why label-name matching is inadequate for dataset alignment.
+
+Several traditions offer different compromises:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Small functional inventories} improve class support and comparability, but may merge communicatively distinct texts. Language-function approaches use broad expressive, appellative, and informative distinctions \citep{wachsmuth-bujna-2011-back,onan2018ensemble}.
+    \item \textbf{Fine-grained inventories} preserve useful distinctions but create sparse classes, close siblings, and annotation burden. The KRYS~I corpus, for example, documents a 70-class scheme \citep{berninger-etal2008building}.
+    \item \textbf{Hierarchies} permit decisions at more than one level and can encode parent--child constraints \citep{egbert-etal2015developing,wu-etal-2010-fine-grained}. They also propagate errors if a wrong parent excludes the correct child.
+    \item \textbf{Multi-label schemes} acknowledge hybrid documents, but require thresholding, label-dependence modelling, and metrics that do not reward only frequent labels \citep{laippala-etal-2019-toward,kuzman-etal-2022-ginco}.
+    \item \textbf{Faceted or dimensional schemes} decompose genres into communicative properties and can represent similarity without inventing a label for every combination \citep{kessler-etal-1997-automatic,sharoff2018functional}.
+\end{itemize}
+
+These are not interchangeable engineering options. They answer different scientific questions. If the goal is retrieval by familiar document names, a named hierarchy may be appropriate. If the goal is corpus comparison across languages, a compact functional or situational representation may transfer more defensibly. If the goal is analysing variation, a continuous representation may preserve information that a forced class discards.
+
+\subsection{Top-down, bottom-up, and user-based schemes}
+
+Top-down schemes begin with theoretically or institutionally motivated categories and locate texts within them. They offer interpretability and can reflect an intended downstream use, but may fail to cover naturally occurring data. Bottom-up schemes begin with observed documents or user judgements and derive categories from recurrent situational patterns. They can better represent a sampled population, but their outputs still depend on sampling, questions, and aggregation.
+
+\citet{egbert-etal2015developing} combine a situational hierarchy with a user-based decision procedure. Rather than asking annotators to choose immediately from a long list, the procedure elicits simpler situational decisions that lead to register and subregister options. In their large web study, agreement varied substantially by register, and systematic multi-rater disagreement was used to identify hybrid categories. \citet{asheghi-etal2016crowdsourcing} likewise investigate how crowdsourcing can support reliable web-genre annotation. These studies show that annotation design can operationalise theory: the questions asked of annotators shape which aspect of genre becomes learnable.
+
+Bottom-up discovery does not remove the need for interpretation. Clusters can reflect topic, source, boilerplate, or language rather than communicative function. The same caution applies to LLM annotations. In a multilingual situational analysis, \citet{henriksson-etal-2024-discrete} evaluate LLM-produced ordinal annotations against human judgements before clustering. The resulting structure is informative because the dimensions are defined and the generated labels are audited; unconstrained clustering alone would not establish that its groups are genres.
+
+\subsection{Label semantics and cross-dataset alignment}
+
+Cross-dataset comparison requires semantic alignment, not string matching. A label such as \term{article}, \term{discussion}, or \term{review} can refer to different units, purposes, and levels of abstraction. One corpus may define a review by evaluative purpose, another by a website section, and another by a source-provided metadata tag. Similarly, a broad category in one hierarchy may correspond to several leaves, a mixture of leaves, or no coherent region in another.
+
+The low overlap among the 16 schemata analysed by \citet{kuzman-ljubesic2025automatic} quantifies the naming problem, while cross-collection experiments show its empirical consequences \citep{sharoff-etal-2010-web}. Later cross-dataset Transformer work maps heterogeneous inventories into a joint scheme and obtains stronger transfer from diverse training data \citep{kuzman-etal2023automatic}. The improvement is evidence that broader training can reduce collection dependence in that mapping. It does not make the mapping self-validating. A released crosswalk should document exact matches, parent--child relations, partial overlaps, and unmappable labels.
+
+Instance-level metadata repair in Universal Dependencies illustrates the same issue from a different direction. Treebank-level labels can be too coarse or inconsistent for genre-sensitive transfer, motivating a 17-class instance-level resource across 38 languages \citep{danilova-stymne-2023-ud}. The general lesson is that metadata inherited from a source should be audited against the unit used by the model. A label attached to an entire collection, website, or treebank may not describe every text within it.
+
+Hierarchical alignment is often safer than forced leaf alignment. If two schemes share a broad communicative family but distinguish different subtypes, evaluation at the credible parent level preserves comparability without pretending that the leaves are equivalent. Multi-label mappings are preferable when one category genuinely spans several functions. An \term{Other} or unmapped outcome is scientifically useful because it records the limit of the crosswalk rather than concealing it inside an arbitrary class.
+
+\subsection{Reliability, ambiguity, and hybridism}
+
+Genre annotation is difficult for principled reasons. Categories may overlap, instances vary in prototypicality, webpages can contain multiple texts, and the relevant unit may be a segment rather than a document. Annotators also differ in their knowledge of conventions and in whether they prioritise purpose, form, or source.
+
+Cross-collection analysis exposes the consequences. \citet{sharoff-etal-2010-web} found that web-genre collections were poorly comparable even when their category descriptions looked similar, and that agreement was lower on randomly selected webpages than on pages selected as exemplars. This result warns against a common benchmark construction strategy: if instances are collected by searching for obvious members of predefined classes, high agreement and high accuracy may reflect prototype selection rather than coverage of the target population.
+
+Dimensional annotation can improve reliability for some purposes. In a corpus of 1,400 texts, the Functional Text Dimensions framework reported Krippendorff's $\alpha$ above 0.76 and represented texts in an 18-dimensional functional space \citep{sharoff2018functional}. This should not be generalised as proof that dimensions always outperform labels. It shows that operational questions about degrees of function can reduce some disagreements created by choosing a single atomic category.
+
+Multi-label annotation offers another response. The CORE family allows hybrid assignments and includes documents for which no offered label is adequate \citep{laippala-etal-2019-toward,repo-etal-2021-beyond}. GINCO preserves noisy, multi-text and otherwise difficult web documents instead of restricting evaluation to clean prototypes \citep{kuzman-etal-2022-ginco}. Historical newspaper work uses soft labels and confidence scores to retain uncertainty rather than collapsing all judgements to a hard gold label \citep{stahel-etal-2025-bit}. 
+Together, these designs illustrate different ways of representing complex classification targets. However, disagreement among annotators should not automatically be interpreted as evidence of hybrid membership or functional gradience. A distribution of annotator judgements describes variation in the assigned labels, whereas a functional profile describes the degree to which specified communicative functions are realised. A text may receive consistently high ratings on several functional dimensions without substantial annotation uncertainty. Annotation protocols should therefore distinguish multiple applicable functions from uncertainty about their presence or strength, retaining individual judgements where possible.
+
+
+Work on emerging web genres reaches a compatible conclusion from a diachronic perspective. Deductive--inductive analysis treats pages as more or less prototypical and allows hybrid or weakly standardised categories \citep{santini-2006-identifying}; analysis of genre evolution emphasises hybridisation and changing web repertoires \citep{santini-2006-interpreting}. These observations make permanently fixed taxonomies especially questionable for open-web deployment.
+
+\subsection{The unit of classification}
+
+Most systems assign one label to a complete document or webpage, but this unit is often imposed by data availability. A page can contain a header, navigation, article, comments, related links, and advertising. A digitised magazine page can contain several independent pieces. Long documents can also shift function internally.
+
+Segment-level work makes this mismatch explicit. Web-page segments have been classified as an intermediate step in comment detection \citep{neunerdt-etal2014automatic}. Recent register segmentation analyses attempt to locate within-document changes automatically rather than presupposing homogeneity \citep{henriksson-etal-2025-analyzing}. Historical magazine classification similarly faces pages on which stories, advice, announcements, and promotion appear side by side \citep{danilova-soderfeldt-2025-classifying,danilova-stymne-2026-dataset}. A document-level score can therefore combine two sources of error: incorrect recognition and an incorrect assumption about the label-bearing unit.
+
+Internal functional variation should be distinguished from ambiguity within a single classification unit. A webpage containing an instructional article followed by reader comments may have clearly identifiable functions at the segment level, even though a single document-level label is inadequate. Conversely, a functionally homogeneous text may remain difficult to classify because its communicative purpose is ambiguous or insufficiently documented. The former calls for segmentation and segment-level classification, while the latter calls for explicit treatment of uncertainty. Evaluation should distinguish errors in identifying functional boundaries from errors in assigning functions to the resulting segments.
+
+
+\section{Datasets: what populations do benchmarks represent?}
+\label{sec:data}
+
+\subsection{Selected exemplars and unrestricted sampling}
+
+Genre datasets range from balanced collections of deliberately chosen examples to samples of the unrestricted web. The former make controlled experimentation possible and often support clear labels. The latter better approximate deployment in web-corpus curation, but contain rare classes, hybrid texts, extraction noise, duplicated templates, machine translation, and material that fits no category.
+
+The distinction changes what a result means. A classifier evaluated on selected exemplars answers whether it can separate the supplied prototypes. A classifier evaluated on unrestricted data answers the more demanding question of whether the scheme and model can jointly describe the sampled web. The low cross-corpus comparability reported by \citet{sharoff-etal-2010-web} and the open-set experiments of \citet{pritsos-stamatatos2018open} show why performance on the former should not be assumed to transfer to the latter.
+
+The Corpus of Online Registers of English (CORE) was designed from an unrestricted sample of the searchable English web and annotated through a bottom-up, user-based procedure \citep{egbert-etal2015developing,laippala-etal2023register}. Its breadth enabled analyses that do not reduce the web to a few preselected page types. FinCORE, FreCORE, and SweCORE extended compatible annotation to Finnish, French, and Swedish \citep{laippala-etal-2019-toward,repo-etal-2021-beyond,skantsi-laippala2025analyzing}. A larger multilingual resource subsequently expanded hierarchical register data and modelling to 16 languages \citep{henriksson-etal2024automatic}.
+
+GINCO follows a related realism principle for Slovene. It contains 1,125 web documents, about 650,000 words, and 24 categories including \term{Other}; 23 genre categories are organised into seven broad groups. The corpus retains challenges such as encoding errors, machine-translated content, and multiple contents within one document \citep{kuzman-etal-2022-ginco}. Its reported contrast between pre-Transformer and Transformer models is informative precisely because the data are not cleaned into uniformly prototypical classes.
+
+\subsection{Corpora as measured objects, not just training material}
+
+Genre labels are also metadata for understanding corpus composition. \citet{sharoff2021genre} applies functional classification to compare large web corpora and links predicted functions to linguistic features. \citet{kuzman-etal-2023-get} use genre predictions, alongside an English-variety classifier, to compare seven parallel web corpora. Register OSCAR applies a multilingual classifier and additional cleaning to 351 million documents in 14 languages \citep{laippala-etal-2022-towards}. These studies shift the downstream question from ``Which label is correct for this document?'' to ``What composition does this collection appear to have?''
+
+That use increases the importance of calibration and aggregate validation. Small systematic errors can distort estimated corpus proportions, particularly for rare classes. If false-positive rates vary by language or source, apparent cross-corpus differences may partly reflect classifier behaviour. Corpus-level use therefore requires class-specific validation, uncertainty reporting, and, where feasible, manual auditing of estimated distributions.
+
+Web cleaning and genre prediction are also interdependent. Boilerplate and malformed extraction can mislead a classifier, while genre can guide extraction and filtering. A multilingual crawl-to-corpus pipeline combines boilerplate removal, fragment cleaning, and register annotation \citep{laippala-etal-2020-web}. \citet{nguyen-hoang-etal-2018-genre} use rendered-page genre prediction to select content-extraction procedures and report an end-to-end improvement over a common baseline. These results caution against treating plain text as a pristine observation independent of the extraction pipeline.
+
+\subsection{Sampling dependence, duplication, and leakage}
+
+Documents in genre datasets are rarely independent and identically distributed in the strong sense assumed by a random item split. Pages from one website can share navigation, legal notices, headings, content-management templates, and URL patterns. A crawl can contain near-duplicates or syndicated versions. Texts from one publication may share editors and house style. In historical material, pages from one issue may share OCR quality, layout, and date-specific vocabulary. If such groups cross the train--test boundary, a model can identify the group and inherit its label distribution.
+
+The papers in the evidence base expose different parts of this problem. URL-only classifiers demonstrate how much genre-related information provenance strings can contain \citep{abramson-aha2012whats,priyatam-etal2013dont,jebari2014pure}. Visual and HTML models show that templates are predictive \citep{levering-etal2008using,kanaris-stamatatos2007webpage}. Web-corpus pipelines show that extraction choices change the observed text \citep{laippala-etal-2020-web,suchomel2020better}. Cross-corpus instability then demonstrates that these relations need not survive a new collection \citep{sharoff-etal-2010-web,petrenz-webber2012robust}.
+
+Our synthesis is that deduplication and grouping are part of construct evaluation. Exact duplicates should be removed before splitting, while near-duplicates, domains, publications, authors, issues, or templates should be kept within one partition when the intended claim is transfer beyond them. The grouping variable must follow the deployment claim. A host-held-out split tests new websites; a publication-held-out split tests new publishers; a forward split tests later material. These designs usually produce a harder problem, but difficulty is not the objective. The objective is to prevent a relation that will be absent at deployment from determining the reported result.
+
+Class balance also affects inference. Balanced training and evaluation isolate separability and macro-level behaviour, while naturally imbalanced evaluation estimates performance under a sampled population. Neither is universally correct. A credible study can train with balancing, report macro-F1 on all classes, and additionally evaluate calibration and aggregate counts under the natural distribution. This is particularly important when predictions are used to estimate corpus composition, because a classifier can have an acceptable document-level average while producing biased prevalence estimates for rare registers.
+
+\subsection{Historical, news, academic, and literary collections}
+
+The open web dominates recent research, but specialised collections reveal different challenges. Historical newspapers and magazines involve OCR noise, changing conventions, complex layouts, and diachronic drift. Soft-label newspaper annotation preserves uncertainty in combined genre and topic judgements \citep{stahel-etal-2025-bit}. Historical medical-periodical studies develop multilingual genre resources and compare transfer from modern web genres with few-shot and semi-supervised alternatives \citep{danilova-soderfeldt-2025-classifying,danilova-stymne-2026-dataset}. Such settings test whether taxonomies and cues survive changes in topic, source, time, and document production.
+
+News research sometimes uses \term{genre} for structure within a news family. \citet{dai-huang-2021-joint} jointly predict four news structures and their sequences of functional news elements, then use the predictions in summarisation. SemEval-2023 Task~3 distinguishes reporting, opinion, and satire across languages while also addressing framing and persuasion techniques \citep{piskorski-etal-2023-semeval,lepekhin-sharoff-2023-ftd,alami-etal-2023-um6p}. These are meaningful functional distinctions, but their restricted news population should be stated when comparing them with general web taxonomies.
+
+Academic-web classification distinguishes document functions within institutional websites and can reveal differences between native-English and English-as-a-lingua-franca material \citep{dalan-sharoff-2016-genre}. Literary collections, by contrast, often target subgenres defined partly by topic, plot, affect, or historical convention \citep{hettinger-etal2015genre,kim-etal-2017-investigating,monte-serrat-etal-2021-machine}. They are valuable evidence that genre-like labels draw on multiple levels of representation, but should be analysed as a related task family rather than merged uncritically with communicative web genre.
+
+\subsection{Multilingual resources and metadata consistency}
+
+Multilingual evaluation requires more than translating labels. A category must be meaningful in each communicative ecology, annotation instructions must be comparable, and the sample must contain plausible instances. Shared surface form is neither necessary nor sufficient for shared function.
+
+Comparable-corpus work demonstrated that features stable across languages and multilingual training data can support cross-lingual genre classification \citep{petrenz-2012-cross,petrenz-webber2012robust}. The CORE series provides parallel annotation principles without requiring parallel texts \citep{repo-etal-2021-beyond,ronnqvist-etal-2021-multilingual}. UD-MULTIGENRE takes a different route: it audits heterogeneous Universal Dependencies metadata and introduces 17 instance-level genres over training and development data covering 38 languages \citep{danilova-stymne-2023-ud}. The resource illustrates a general rule: multilingual scale does not compensate for labels whose criteria are missing or inconsistently applied.
+
+Table~\ref{tab:resources} summarises representative resources without implying direct comparability.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Representative dataset designs in the evidence base. Counts and descriptions are those reported by the cited sources.}
+\label{tab:resources}
+\begin{tabularx}{\textwidth}{@{}p{0.18\textwidth}p{0.16\textwidth}p{0.19\textwidth}Y@{}}
+\toprule
+Resource & Language coverage & Label design & Methodological significance \\
+\midrule
+CORE family & English, Finnish, French, Swedish; later multilingual extensions & Hierarchical, multi-label web registers & Unrestricted-web sampling; comparable cross-lingual annotation \citep{egbert-etal2015developing,repo-etal-2021-beyond,henriksson-etal2024automatic}. \\
+GINCO & Slovene & 23 genres in seven groups, plus Other & 1,125 realistic web documents; retains noise and multi-text cases \citep{kuzman-etal-2022-ginco}. \\
+FTD corpora & Multilingual; Arabic extensions & Degrees on functional dimensions & Represents hybridism and similarity through communicative functions \citep{sharoff2018functional,bulygin-sharoff2018using,ferhat-etal-2024-functional}. \\
+UD-MULTIGENRE & 38 languages & 17 instance-level categories & Repairs ambiguous treebank-level metadata for multilingual parsing research \citep{danilova-stymne-2023-ud}. \\
+SemEval-2023 Task 3 & Multilingual online news & Reporting, opinion, satire; related framing tasks & Controlled multilingual news setting, not a general web inventory \citep{piskorski-etal-2023-semeval}. \\
+AraGenre 2026 & Arabic varieties; English definitions & Six broad and 74 unseen test-specific genres & Hierarchical, cross-lingual, definition-guided evaluation under label shift \citep{aragenre2026-overview}. \\
+Historical periodicals & Swedish and German medical magazines & Page or segment-level textual genres & OCR, layout, diachrony, scarce labels, and multi-item pages \citep{danilova-soderfeldt-2025-classifying,danilova-stymne-2026-dataset}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{From observable cues to learned representations}
+\label{sec:models}
+
+\subsection{Surface and stylometric cues}
+
+Genre classification began with compact, interpretable measurements: word and sentence length, type--token statistics, punctuation, character composition, and common-word frequencies \citep{karlgren-cutting-1994-recognizing,kessler-etal-1997-automatic,stamatatos-etal-2000-automatic}. These features remain scientifically useful because they make the inferential chain visible. If personal narratives contain more first-person forms and instructions contain more imperatives, a model based on such features can be related to a functional account.
+
+Interpretability, however, does not guarantee validity. A surface cue may reflect OCR, platform templates, editorial house style, or language rather than genre. Feature engineering is therefore strongest when the cue is motivated, its distribution is inspected, and it is tested outside the source that suggested it. \citet{wolters-kirsten-1999-exploring}, for example, concluded that corpus composition and training data exerted a strong influence on German domain and genre experiments. Early positive results and early cautions are thus complementary: surface statistics can discriminate, but the reason for discrimination must be established.
+
+Common-word and function-word approaches reduce direct dependence on content, and part-of-speech histograms or sequences move further towards grammatical patterning \citep{feldman-etal2009part,fang-cao-2010-enhanced}. Fine-grained part-of-speech distinctions can improve separability when they capture functionally relevant constructions. Syntactic work similarly identifies genre-sensitive dependency patterns \citep{cimino-etal-2017-identifying,chen-kubat-2025-genre}. The Czech two-level analysis of \citet{chen-kubat-2025-genre} is especially instructive: some dependency types vary at broad and fine levels, whereas others become informative only among subgenres. This supports hierarchical linguistic analysis rather than a search for one universally optimal feature set.
+
+Linguistic-complexity contours treat a document as a sequence instead of a bag of measurements. \citet{strobel-etal2018text} use a recurrent model over multidimensional complexity profiles. Other work isolates narration and description through lexical and structural differences \citep{xu-etal2017text}. Such approaches are relevant to within-document segmentation because they preserve change over textual position.
+
+\subsection{Lexical and character representations}
+
+Word $n$-grams and TF--IDF baselines often perform strongly within a dataset, but they are maximally exposed to topic and source vocabulary. Genre-aware feature selection attempts to reduce this confound. \citet{lee-myaeng2002text} compare feature distributions across subject and genre labels; \citet{lee-myaeng2004automatic} extend this logic to examine whether genre information can improve subject categorisation. The broader lesson is that feature value depends on the desired invariance: a term can be predictive and still be unsuitable if it encodes a relation that will not hold at deployment.
+
+Character $n$-grams are a durable alternative. They capture fragments of words, punctuation, morphology, and markup, require little language-specific processing, and have been effective in web-page classification \citep{kanaris-stamatatos2007webpage,kanaris-stamatatos2009learning,mason-etal2009ngram}. Variable-length $n$-grams can select recurrent strings rather than fixing one order. In Chinese, genre-indicative word-string patterns provide an analogous route to local structural regularities \citep{wu-wu2010role}. Yet character models can also learn topical stems, site boilerplate, or encoding artefacts. Their apparent language independence should therefore be tested through cross-source and cross-topic evaluation, not inferred from feature form.
+
+Comparative work on the unrestricted web finds that combining lexical and grammatical information can improve both accuracy and stability. Across 26 CORE registers, \citet{laippala-etal2021exploring} report their best average F1 with a lexico-grammatical representation and show substantial differences among registers. Their analysis also reveals that the relative value of lexis and grammar is class-specific: some registers are defined by functional patterns captured well by grammar, while others remain closely associated with recurring topics or lexical items. This result argues against treating topic sensitivity as a single dataset-wide property.
+
+\subsection{Structure, URL, markup, and visual form}
+
+Genre is realised beyond running text. Headings, paragraphing, tables, link patterns, and layout may be conventional parts of a document type. Web research has therefore combined textual content with HTML tags and visual features \citep{kanaris-stamatatos2007webpage,levering-etal2008using}. Fine-grained structural learning can exploit relations among labels and features \citep{wu-etal-2010-fine-grained}. News-structure modelling represents genre through ordered functional elements rather than only global vocabulary \citep{dai-huang-2021-joint}.
+
+URLs are a particularly revealing feature family. They can support genre prediction without page content \citep{jebari2014pure,priyatam-etal2013dont,abramson-aha2012whats}. This can be operationally useful in focused crawling or pre-fetch filtering. It is not, by itself, evidence that a model recognises communicative purpose. A URL can encode a publisher's directory structure, content-management system, language, or explicit class name. URL-only performance should therefore be reported as provenance-based prediction, and evaluation should prevent near-identical domains or templates from crossing splits if the scientific target is text genre.
+
+Visual features pose the same interpretive choice. Layout can be a conventional part of form, as in a list page or article page, but can also be a site-specific template. A good evaluation distinguishes transfer across pages within one template from transfer to new sites. The genre-oriented web extraction results of \citet{nguyen-hoang-etal-2018-genre} demonstrate a legitimate application even if some genre signal is visual: the predicted page type selects an extraction algorithm and improves end-to-end clean-content recovery. Here utility is established by the downstream result, while construct claims still require separate tests.
+
+\subsection{Classical supervised and ensemble methods}
+
+Discriminant analysis, Naive Bayes, logistic regression, decision trees, $k$-nearest neighbours, random forests, and support vector machines recur throughout the literature. Their relative rankings vary with representation and corpus \citep{karlgren-cutting-1994-recognizing,dewdney-etal-2001-form,goncalves2021supervised}. Support vector machines have been particularly common for sparse lexical, character, and syntactic features. Semi-supervised graph methods address limited annotation by propagating information through relations among pages, but remain vulnerable if graph similarity is topical or source-specific \citep{rezapour-asheghi-etal-2014-semi}.
+
+Ensembles combine classifiers or feature views. \citet{onan2018ensemble} integrates language-function analysis, feature engineering, and ensemble learning for broad functional categories. \citet{lepekhin-sharoff-2022-estimating} find that ensembles of Transformer-based and simpler models can improve class-level F1 and widen the confidence separation between correct and incorrect predictions. These gains are useful, but an ensemble of similarly confounded models can be confidently wrong. Diversity should be evaluated in terms of error and evidence sources rather than architecture names alone.
+
+\subsection{Supervision regimes change the prediction problem}
+
+Model architecture is only one axis of comparison. The supervision regime determines what knowledge the system is allowed to assume. In conventional closed-set learning, every label appears in training and the output space is fixed. The main question is interpolation or transfer of decision boundaries. Semi-supervised approaches use unlabelled documents or similarity graphs to propagate sparse labels \citep{rezapour-asheghi-etal-2014-semi}. Weak-supervision applications use genre metadata to select or weight examples for another task \citep{muller-eberstein-etal-2021-genre}. Multilingual transfer shares parameters or representations across languages \citep{repo-etal-2021-beyond,ronnqvist-etal-2021-multilingual}. Open-set systems must reject documents outside the known inventory \citep{pritsos-stamatatos2018open}. Definition-guided systems receive descriptions of new labels and must interpret them at inference time \citep{aragenre2026-overview}.
+
+Scores from these regimes answer different questions. A fine-tuned classifier can learn subtle distinctions among well-supported fixed labels but cannot emit an unseen class without architectural change. A definition-similarity model can score any described label, but its decision depends on cross-lingual semantic alignment and the quality of the descriptions. An open-set detector can reject an unknown without naming it. A prompted LLM may name or explain a new category, but reproducibility and calibration become central. Treating all of them as variants of the same multi-class task conceals the scientific advance and the additional assumptions.
+
+The regime also changes the role of development data. In fixed-label supervision, development examples usually support model selection for the same inventory. In unseen-label evaluation, they can instead expose the style of definitions, the presentation of candidates, and the scoring interface. A system may consequently adapt to the interface even when the final labels are different. Section~\ref{sec:definitions} examines why these sources of adaptation should be distinguished from supervised learning of the final categories.
+
+\subsection{Neural networks and pretrained Transformers}
+
+Neural models reduce dependence on manual feature design and can learn distributed representations over words, subwords, sentences, or document segments. Convolutional and recurrent architectures were applied before large-scale pretraining; hierarchical architectures are natural for documents whose paragraphs play different roles \citep{dai-huang-2021-joint}. Their performance gains did not remove the need for careful data design, because learned representations can absorb every regularity available in the training collection.
+
+BERT-like encoders changed the practical state of the field. On the Slovene GINCO dataset, \citet{kuzman-etal-2022-ginco} report macro-F1 of approximately 0.22 for pre-Transformer approaches, compared with approximately 0.58 for supervised Transformer-based models. The reported improvement of approximately 36 percentage points establishes the benefit of contextual representations under the evaluated benchmark conditions, rather than independently demonstrating robustness across corpora or topics. Multilingual encoders enabled shared models and zero-shot transfer across the CORE family \citep{repo-etal-2021-beyond,ronnqvist-etal-2021-multilingual}. Cross-dataset experiments further show that fine-tuning on a merged and more diverse set can improve generalisation relative to training on one dataset \citep{kuzman-etal2023automatic}. This is an important form of evidence: diversity of sources and taxonomies can act as a constraint against collection-specific shortcuts.
+
+Nevertheless, pretrained representations do not make the task inherently non-topical. BERT-like models encode lexical semantics very effectively and can therefore amplify topic correlations. \citet{roussinov-sharoff-2023-bert} construct controlled topic-transfer experiments using a corpus of six naturally annotated genres and 25 inferred topics. With 1,000 training documents per genre, fine-tuned pretrained encoders achieve an average F1 of 86.4\% under matched topic conditions, compared with 66.8\% under topic mismatch, a reduction of 19.6 percentage points. The authors report average improvements of two to six percentage points in F1 through topically controlled synthetic augmentation, although the benefit varies across topics and experimental configurations. The uneven effect is as informative as the average gain: augmentation can only help when generated examples cover the relevant genre--topic combinations without introducing new artefacts.
+
+Adversarial evaluation provides another view. \citet{lepekhin-sharoff2021experiments} find that XLM-RoBERTa is resistant to simple TF--IDF keyword replacement but remains vulnerable to word-based adversarial attacks; adversarially augmented training improves robustness in their setting. Such tests probe local sensitivity, whereas cross-topic and cross-corpus tests probe distributional stability. Neither substitutes for the other.
+
+\subsection{LLMs as classifiers, annotators, and generators}
+
+Instruction-tuned LLMs support classification without a fixed output head. A prompt can include label definitions, examples, hierarchy, exclusions, and reasoning criteria. This makes LLMs attractive when labels are scarce or change at inference time. In cross-dataset genre experiments, \citet{kuzman-etal2023automatic} compare zero-shot GPT models with XLM-RoBERTa fine-tuned on the multilingual X-GENRE dataset. On the external English EN-GINCO test set, the fine-tuned encoder achieves micro-F1 of 0.68 and macro-F1 of 0.69, compared with 0.65 and 0.55 for zero-shot GPT-4. The relatively small micro-F1 difference therefore conceals a larger macro-F1 gap of 14 percentage points, indicating that competitiveness depends on the evaluation metric and the treatment of individual genre categories. Cost, reproducibility, and data exposure further complicate the comparison. LLMs have also produced situational annotations for register analysis \citep{henriksson-etal-2024-discrete} and cleaned automatically extracted question--answer pairs used to build training data \citep{eskelinen-etal-2024-building}.
+
+These roles must be evaluated separately. A good classifier need not be a reliable annotator of continuous linguistic variables. A useful generator of prototypes need not produce samples representative of naturally occurring texts. An LLM judge may benefit from a full taxonomy while also exhibiting label-order, position, or frequency biases. Prompted classification is therefore a measurement procedure with its own design variables, not an evaluation-free route to semantic understanding.
+
+Controlled prompting can improve domain transfer. \citet{roussinov-etal-2025-controlling} examine topic sensitivity in binary five-shot genre classification. GPT-4o achieves 90.4\% accuracy with on-topic demonstrations but 68.8\% with off-topic demonstrations on the same evaluation texts. Explicit instructions specifying relevant genre indicators and excluding topical indicators improve off-topic accuracy to 76.0\%, recovering 7.2 percentage points without eliminating the original transfer gap. Straightforward chain-of-thought prompting is insufficient in their experiments. This supports a broader principle: definitions should specify positive cues and invalid shortcuts. The effect remains model-, prompt-, language-, and dataset-dependent, and black-box model changes can impair reproducibility.
+
+\subsection{Augmentation, synthetic prototypes, and pseudo-labels}
+
+Synthetic supervision can expand under-represented genre--topic combinations, generate prototypes from label descriptions, or assign pseudo-labels to natural unlabelled data. These operations address different bottlenecks. Topic-controlled generation broadens combinations represented in training; prototypes enrich a description of a class; pseudo-labelling expands the instance set but also transfers a teacher's errors. Controlled augmentation improves some, but not all, topic-transfer conditions in the experiments of \citet{roussinov-sharoff-2023-bert}. Definition-side generation and batch pseudo-labelling are considered separately in Section~\ref{sec:definitions}.
+
+In each case, naturally occurring and independently annotated evaluation data remain important. Generated exemplars may be useful for training or controlled diagnostics without representing the hybrid, noisy, or culturally specific cases encountered in deployment. Evaluation should therefore distinguish gains on natural data from success on material produced by the same generation procedure.
+
+Historical genre classification supplies a complementary use of weak and synthetic supervision. Scarce annotated pages, OCR noise, and changing conventions motivate combinations of modern-web transfer, LLM assistance, and semi-supervised learning \citep{danilova-soderfeldt-2025-classifying,danilova-stymne-2026-dataset}. The relevant comparison is not simply synthetic versus real data. It is which source of supervision adds coverage without replacing the target population in evaluation.
+
+Table~\ref{tab:evolution} summarises what each modelling family contributes and what it leaves unresolved.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Model families as sources of evidence, not a chronological leaderboard.}
+\label{tab:evolution}
+\begin{tabularx}{\textwidth}{@{}p{0.18\textwidth}YY@{}}
+\toprule
+Family & Main contribution & Central validity risk \\
+\midrule
+Surface and stylometric models & Transparent links between form and label; low resource requirements & Corpus, author, OCR, or length effects may masquerade as genre. \\
+Lexical and character models & Strong sparse baselines; broad language coverage & Topic, names, boilerplate, and source templates. \\
+Syntactic and functional models & Closer connection to communicative realisation; interpretable variation & Parser error, language-specific analyses, and incomplete functional coverage. \\
+URL, HTML, and visual models & Operational value for crawling and page processing & Provenance leakage and weak transfer to new sites. \\
+Neural encoders and Transformers & Contextual representation, multilingual transfer, strong in-domain performance & Opaque shortcuts, topic sensitivity, truncation, and fixed label heads. \\
+Instruction-tuned LLMs & Definition-guided, open-vocabulary, and in-context prediction & Prompt and position bias, cost, model drift, contamination, and weak calibration. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+\section{What do genre classifiers actually learn?}
+\label{sec:shortcuts}
+
+\subsection{A hierarchy of shortcut risks}
+
+The central interpretive error in genre classification is to equate correct labels with correct evidence. A model can predict the benchmark target from any correlated signal. The main alternatives to communicative genre evidence are:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Topic}: content words, named entities, or semantic fields associated with one class in the sample.
+    \item \textbf{Source}: publisher, website, forum, corpus, or collection-specific vocabulary.
+    \item \textbf{Template and layout}: URL paths, HTML, boilerplate, image arrangement, or page length.
+    \item \textbf{Language and variety}: class--language imbalance or translation artefacts in multilingual data.
+    \item \textbf{Time and production process}: OCR patterns, historical spelling, editorial era, or synthetic-versus-natural text.
+    \item \textbf{Annotation procedure}: wording copied from collection queries, definitions, or label-specific instructions.
+\end{enumerate}
+
+Some of these signals may be legitimate for an application. A crawler may reasonably use a URL to locate a FAQ, and a webpage's layout can be part of its conventional form. The scientific requirement is alignment between claim and evidence. If a model uses source-specific URLs, the result supports source-conditioned page-type prediction. It does not by itself support source-invariant recognition of communicative function.
+
+This distinction explains why feature removal alone is insufficient. Removing content words may leave topic information in subwords, syntax, entities, or correlated layout. Removing URLs may leave a publisher name in the text. The appropriate test changes the distribution so that the shortcut ceases to work while the target relation remains meaningful.
+
+\subsection{An evidential ladder for construct claims}
+
+We organise the reviewed evidence into three levels for interpreting construct claims. At the first level, \term{association evidence}, a model predicts held-out labels drawn from the same collection. This establishes benchmark learnability and is sufficient for a narrowly bounded operational system. At the second level, \term{stability evidence}, performance is retained when a named non-target factor changes, such as topic, source, corpus, language, or time. At the third level, \term{intervention evidence}, a cue is altered while communicative function is preserved, or genre information is manipulated in a downstream pipeline. When an intervention preserves the intended construct and controls relevant alternatives, it provides more specific evidence about cue use or downstream contribution than predictive association alone.
+
+No single experiment normally reaches all three levels. Early feature studies provide association and interpretability \citep{karlgren-cutting-1994-recognizing,kessler-etal-1997-automatic}. Topic-controlled and cross-corpus work provides stability evidence \citep{petrenz-webber-2011-squibs,sharoff-etal-2010-web,roussinov-sharoff-2023-bert}. Adversarial cue changes and downstream ablations approach intervention evidence \citep{lepekhin-sharoff2021experiments,van-der-wees-etal-2015-translation,muller-eberstein-etal-2021-genre}. The levels are cumulative in interpretation, not a ranking of paper quality. A carefully delimited association study can be scientifically sound; the problem arises when its conclusion is phrased as source-, topic-, or language-invariant understanding.
+
+Construct validity also depends on annotation. A model cannot be expected to preserve a distinction that annotators do not apply consistently, and stability against a shifted dataset is ambiguous if label meanings change at the same time. The strongest generalisation studies therefore combine a documented label crosswalk, annotation audit, group-aware split, source-only control, and per-class error analysis. This package separates a model failure from a taxonomy or dataset mismatch more effectively than a single aggregate score.
+
+\subsection{Static test sets and topic-shift stability}
+
+
+\citet{petrenz-webber-2011-squibs} provide the clearest early formulation: accuracy on a static topic distribution should not be the sole criterion for automatic genre classification. In a controlled three-class experiment using the New York Times Annotated Corpus, the accuracy of a supervised bag-of-words classifier decreases from 98.5\% to 27.4\% when the topic--genre association changes. In contrast, the KC feature representation, which uses surface measurements and selected part-of-speech features, decreases from 81.1\% to 78.8\%. These reductions of 71.1 and 2.3 percentage points, respectively, demonstrate that high accuracy under a fixed distribution can conceal substantial sensitivity to topic. Selective part-of-speech features were more stable in their experiments, but the authors do not propose a universal set of genre features.
+
+
+Subsequent work broadens stability beyond a single constructed shift. \citet{laippala-etal2021exploring} repeatedly resample unrestricted-web data, quantify variability, and inspect discriminative features. \citet{shavrina2018genre} examines text-internal lexical, morphological, and syntactic evidence, while \citet{haider2016experiments} and \citet{haider-palmer-2017-modeling} seek functionally motivated features across German and English. Together, these studies support two complementary strategies: design representations with a plausible functional link, and test whether their behaviour remains stable when incidental distributions change.
+
+Transformer representations require the same tests. \citet{roussinov-sharoff-2023-bert} use a broad topic model to quantify transfer gaps over many train--test topic pairs, rather than selecting only a few corpora. Their results show that the availability of pretrained semantics does not eliminate off-topic failure. \citet{roussinov-etal-2025-controlling} extend the problem to LLM in-context learning and show that explicit control over valid and invalid indicators can reduce, but not eliminate, the gap. These findings make topic-controlled evaluation a contemporary requirement rather than a concern specific to sparse lexical models.
+
+\subsection{Cross-corpus and cross-source transfer}
+
+Cross-corpus evaluation is a stronger test only if labels are meaningfully aligned. \citet{sharoff-etal-2010-web} show that ostensibly similar web-genre collections can instantiate categories differently. Using a supervised support vector machine with character-trigram features, they report 96.21\% accuracy within the SANTINIS collection, compared with 40.41\% when training on SANTINIS and testing on KI-04 under a common macro-genre mapping. This reduction of 55.80 percentage points illustrates the consequences of limited cross-corpus comparability. Poor transfer can arise from shortcut learning, distributional change, or differences in label semantics. Conversely, good transfer can be inflated if the corpora share websites or templates.
+
+
+A defensible cross-corpus study must document the alignment procedure, preserve unmappable categories, and report results at the level for which equivalence is credible. Merging datasets under a joint schema can improve coverage, as reported by \citet{kuzman-etal2023automatic}. Their XLM-RoBERTa classifier, fine-tuned on the combined X-GENRE training data, achieves macro-F1 of 0.79 on the corresponding held-out test set and 0.69 on the external EN-GINCO collection. Although the ten-percentage-point reduction is smaller than the cross-corpus deterioration observed in some earlier studies, the experimental settings are different and do not establish a controlled improvement across generations of models. Label mapping is itself an annotation act. It should be released and evaluated, not treated as preprocessing without epistemic consequences.
+
+Cross-source splits within one corpus are also valuable. Holding out publishers, domains, websites, or time windows can reveal provenance dependence without requiring complete taxonomy alignment. The relevant group should be chosen before splitting. A random document split is inadequate where multiple pages share a template, near-duplicate, author, or host.
+
+
+Table~\ref{tab:transfer-evidence} summarises representative quantitative comparisons from the reviewed literature, covering changes in topic, corpus, and training-language support. Each comparison preserves the dataset, supervision conditions, and evaluation metric reported in the original study. Scores are expressed on a common 0--100 scale to make within-study differences explicit, without implying equivalence between different metrics or experimental designs.
+
+
+\begin{table}[tbp]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\caption{Representative quantitative comparisons under changes in topic, corpus, and training-language support. Scores are expressed on a 0--100 scale. Differences are calculated within each reported comparison and should not be pooled across studies.}
+\label{tab:transfer-evidence}
+\begin{tabularx}{\textwidth}{@{}p{0.19\textwidth}Yp{0.12\textwidth}rrr@{}}
+\toprule
+Study & Dataset, model and evaluation conditions & Metric & Ref. & Comp. & $\Delta$ \\
+\midrule
+\multicolumn{6}{@{}l}{\textbf{Topic and topic--genre association}} \\
+
+\citeauthor{petrenz-webber-2011-squibs} (\citeyear{petrenz-webber-2011-squibs})
+& NYT; supervised bag-of-words classifier; original versus changed topic--genre association
+& Accuracy & 98.5 & 27.4 & -71.1 \\
+
+\citeauthor{petrenz-webber-2011-squibs} (\citeyear{petrenz-webber-2011-squibs})
+& NYT; KC feature representation under the same distribution change
+& Accuracy & 81.1 & 78.8 & -2.3 \\
+
+\citeauthor{roussinov-sharoff-2023-bert} (\citeyear{roussinov-sharoff-2023-bert})
+& Natural-genre corpus; fine-tuned encoders; matched versus mismatched topics
+& F1 & 86.4 & 66.8 & -19.6 \\
+
+\citeauthor{roussinov-etal-2025-controlling} (\citeyear{roussinov-etal-2025-controlling})
+& Natural-genre corpus; GPT-4o; on-topic versus off-topic five-shot demonstrations
+& Accuracy & 90.4 & 68.8 & -21.6 \\
+
+\addlinespace
+\multicolumn{6}{@{}l}{\textbf{Within-corpus and cross-corpus evaluation}} \\
+
+\citeauthor{sharoff-etal-2010-web} (\citeyear{sharoff-etal-2010-web})
+& Supervised SVM with character trigrams; SANTINIS versus KI-04 evaluation
+& Accuracy & 96.21 & 40.41 & -55.80 \\
+
+\citeauthor{kuzman-etal2023automatic} (\citeyear{kuzman-etal2023automatic})
+& Fine-tuned XLM-R; X-GENRE test set versus external EN-GINCO
+& Macro-F1 & 79 & 69 & -10 \\
+
+\addlinespace
+\multicolumn{6}{@{}l}{\textbf{Monolingual and cross-lingual evaluation}} \\
+
+\citeauthor{repo-etal-2021-beyond} (\citeyear{repo-etal-2021-beyond})
+& FinCORE; Finnish-supervised versus English-only zero-shot XLM-R
+& F1 & 73.18 & 61.35 & -11.83 \\
+
+\citeauthor{repo-etal-2021-beyond} (\citeyear{repo-etal-2021-beyond})
+& FreCORE; French-supervised versus English-only zero-shot XLM-R
+& F1 & 76.92 & 64.27 & -12.65 \\
+
+\citeauthor{repo-etal-2021-beyond} (\citeyear{repo-etal-2021-beyond})
+& SweCORE; Swedish-supervised versus English-only zero-shot XLM-R
+& F1 & 83.04 & 69.22 & -13.82 \\
+
+\citeauthor{ronnqvist-etal-2021-multilingual} (\citeyear{ronnqvist-etal-2021-multilingual})
+& FinCORE; English-only reference versus multilingual zero-shot XLM-R
+& Micro-F1 & 61.35 & 69.60 & +8.25 \\
+
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+The comparisons in Table~\ref{tab:transfer-evidence} illustrate three distinct methodological issues. First, high accuracy under a fixed topic distribution can conceal dependence on incidental topic associations. Second, cross-corpus deterioration may reflect both distributional change and differences in the operationalisation of genre categories. Third, cross-lingual performance depends on the availability and composition of supervision, with multilingual training providing improvements under particular conditions. These contrasts support claim-specific evaluation rather than a single aggregate measure of genre-classification progress. Studies sharing corpora or reference scores should not be treated as independent replications.
+
+
+\subsection{Explanations as diagnostic evidence}
+
+Model explanations are useful when they reveal what a classifier repeatedly relies on, but a plausible explanation is not proof of causal use or construct validity. \citet{ronnqvist-etal-2022-explaining} aggregate Integrated Gradients across documents and repeated model fits to identify stable class-level word attributions. Their procedure addresses an important problem: explanations can vary with random initialisation and data splits. Stable attributions make qualitative audit more informative.
+
+The interpretation of a keyword list still requires linguistic and corpus analysis. Proper names may reveal topic or source; functional words may reflect syntax; a boilerplate phrase may identify a platform. \citet{sharoff2021genre} links automatic functional predictions to interpretable linguistic features through a separate register-analysis framework. This two-stage logic is preferable to declaring an opaque representation ``genre-aware'' because its nearest neighbours look plausible.
+
+Explanations should also be subjected to counterfactual tests. If a model predicts \term{news} because a political entity is present, replacing the topic while preserving reporting structure should change the attribution but not the label. If it predicts from a website header, removing boilerplate should affect confidence. Explanation, intervention, and transfer together provide stronger evidence than any one alone.
+
+\subsection{Uncertainty, abstention, and open sets}
+
+Closed-set classification assumes every test instance belongs to one of the training labels. This is implausible for the open web and for taxonomies that evolve. \citet{pritsos-stamatatos2018open} evaluate both structured and unstructured unknown classes, making rejection an explicit part of web-genre identification. Confidence estimation offers a complementary mechanism: \citet{lepekhin-sharoff-2022-estimating} compare individual classifiers and ensembles using the separation between confidence on correct and incorrect predictions.
+
+Softmax magnitude alone is not a sufficient uncertainty estimate under shift. Calibration should be measured on held-out groups and unknown classes, and systems should be allowed to abstain, return a parent category, or request human review. Multi-label schemes can represent the simultaneous applicability of several categories, whereas graded membership scores can represent the extent to which a category or function applies. Neither representation should automatically be interpreted as an uncertainty estimate. A model may confidently predict several applicable functions or remain uncertain about the degree of a single function. Predictive uncertainty should therefore be represented separately from functional membership, for example through predictive distributions or intervals appropriate to the target scale. Historical soft labels and confidence scores illustrate how annotation uncertainty can be retained in the target itself \citep{stahel-etal-2025-bit}, provided that distributions of annotator judgements are distinguished from degrees of functional membership.
+
+
+Open-set evaluation and unseen-label evaluation are related but distinct. In open-set rejection, the system may say that no known label applies. In definition-guided classification, the test labels are new but described, so the system must reason over an open vocabulary while still choosing among supplied candidates. Section~\ref{sec:definitions} discusses the latter setting and its distinct information requirements.
+
+\section{Multilingual and cross-lingual genre classification}
+\label{sec:multilingual}
+
+\subsection{Why multilinguality is a construct test}
+
+Cross-lingual transfer is often motivated by annotation scarcity, but it also tests which cues are stable. A model transferred from English to Chinese, Finnish, Arabic, or Russian cannot rely on identical word forms, yet it may still rely on shared topics, translated artefacts, punctuation, markup, or parallel source structure. Successful transfer is strongest evidence when language, source, and topic effects are disentangled.
+
+Early cross-lingual work identified features intended to be stable across languages and used target-language adaptation \citep{petrenz-2012-cross}. Comparable corpora in eight European languages allowed stable features and multilingual training to be evaluated without full document translation \citep{petrenz-webber2012robust}. Character, punctuation, length, and other inexpensive features can transfer, but the experiments also show increasing difficulty as the number of classes grows.
+
+
+Multilingual pretrained encoders change the transfer mechanism. In the CORE series, \citet{repo-etal-2021-beyond} compare monolingual and English-only zero-shot XLM-R on Finnish, French, and Swedish register-classification tasks. They report mean test F1 of 73.18\%, 76.92\%, and 83.04\% under monolingual supervision, compared with 61.35\%, 64.27\%, and 69.22\% under English-only zero-shot transfer, respectively. Although cross-lingual transfer provides useful performance without labelled target-language training examples, these comparisons also demonstrate the continued value of target-language supervision.
+
+Joint multilingual training can reduce this gap. \citet{ronnqvist-etal-2021-multilingual} report zero-shot micro-F1 of 69.60\%, 72.85\%, and 79.49\% for Finnish, French, and Swedish when training on the other available languages. These results improve upon the corresponding English-only reference scores by 8.25, 8.58, and 10.27 percentage points, respectively. The English-only reference scores are reused from the earlier study and should not be interpreted as independent experimental replications. Expansion to 16 languages indicates that compatible hierarchical annotations can support considerably wider coverage \citep{henriksson-etal2024automatic}.
+
+
+These results should not be reduced to ``multilingual models solve low-resource genre classification''. Performance remains label- and language-dependent, target annotations can be more valuable than model scale, and apparent transfer may reflect comparable web sources. Crucially, a shared label can be situationally similar without having identical linguistic cues. The multilingual continuous analysis of \citet{henriksson-etal-2024-discrete} finds that language explains only a small part of situational variation within the studied registers, but it does not claim that their linguistic realisations are identical.
+
+\subsection{Two cross-lingual questions}
+
+Cross-lingual genre research contains two logically separate transfer questions. \term{Construct transfer} asks whether a label denotes a sufficiently comparable communicative activity across linguistic and cultural settings. \term{Representation transfer} asks whether a model trained in one or more languages can recognise the relevant evidence in another. A high zero-shot score is difficult to interpret when construct equivalence has been assumed rather than examined; a low score is equally ambiguous because either the label or the representation may have failed.
+
+Comparable annotation guidelines and local experts address the first question. Zero-shot, few-shot, and multilingual training comparisons address the second. The CORE family is informative because annotation principles are extended across languages and model settings are compared within related schemes \citep{laippala-etal-2019-toward,repo-etal-2021-beyond,ronnqvist-etal-2021-multilingual}. UD-MULTIGENRE is informative because it audits the inherited metadata before treating it as multilingual supervision \citep{danilova-stymne-2023-ud}. Together they show that label harmonisation and representation learning are complementary work packages.
+
+Language averages should therefore be accompanied by a construct note for each label and language, target-language support, and confusion at the class level. A genre absent or very rare in a sample should not be interpreted as a model error in the same way as a common equivalent activity. Locally specific categories can be retained beneath a shared broad parent. This preserves cultural specificity while still allowing evaluation at a level for which equivalence is defensible.
+
+\subsection{Translation-based transfer}
+
+Machine translation can create training data or place text and labels in a shared language. \citet{bulygin-sharoff2018using} translate English and Russian FTD-annotated data into Standard Arabic, then evaluate on manually collected Arabic web texts. The study demonstrates feasibility when native labelled resources are scarce. It also creates a distinctive source of shift: translation may preserve communicative function while regularising syntax, lexical choice, and dialect.
+
+Translation-based results therefore require natural target-language evaluation. They should report whether training examples are translated or original, which varieties are covered, and whether translationese is correlated with labels. Definition-guided retrieval creates a related but narrower cross-lingual problem: the documents can remain natural Arabic while English label definitions are embedded into a shared space. This avoids translating every document but still depends on cross-lingual semantic alignment.
+
+\subsection{Language-specific studies and general claims}
+
+The evidence base includes language-specific work beyond the CORE family. Chinese word-string patterns support webpage genre prediction \citep{wu-wu2010role}; Russian web-text studies compare internal features and BERT-based representations \citep{shavrina2018genre,lagutina-etal2024automatic}; Arabic studies range from four-class style-feature classification to FTD resources and multilingual transfer \citep{el-halees2017arabic,bulygin-sharoff2018using,ferhat-etal-2024-functional}; Portuguese, German, Bundeli, and Bangla studies examine literary or folk categories \citep{monte-serrat-etal-2021-machine,hettinger-etal2015genre,pandey-dutta-2014-bundeli,chowdhury-ferdous-2025-boigenre}.
+
+This breadth is valuable, but the literature is not balanced evidence about all languages. English remains disproportionately represented in datasets, taxonomies, and model development. Even when a multilingual model covers many languages, annotation and error analysis are often concentrated in a few. Reporting a macro-average across languages can hide failure for a language or variety with a distinct script, morphology, or genre ecology.
+
+For Arabic, the contrast between Standard Arabic, Classical Arabic, and dialects is especially important. The four-class corpus of \citet{el-halees2017arabic} and the machine-translated FTD experiment of \citet{bulygin-sharoff2018using} are principally Standard-Arabic settings. The AFTD corpus contains 3,400 documents across 17 categories and provides a stronger public resource for functional classification \citep{ferhat-etal-2024-functional}. A definition-guided benchmark additionally considers mixed varieties and fine-grained labels without labelled examples of the final specific categories \citep{aragenre2026-overview}. These settings answer different questions and should not be collapsed into a single progression of Arabic classification accuracy.
+
+
+\section{From closed inventories to definition-guided classification}
+\label{sec:definitions}
+
+\subsection{Three distinct prediction settings}
+
+An incomplete label inventory creates more than one evaluation problem. In closed-set classification, every test category is represented in labelled training data and a model selects among fixed outputs. Open-set recognition adds instances outside that inventory and asks the system to reject them. Definition-guided prediction instead supplies descriptions of categories that lack labelled training instances and asks the system to choose among those described candidates. Rejecting an unsupported category and identifying a newly described one are different capabilities; success on one should not be presented as evidence of the other.
+
+These settings connect research traditions that otherwise appear separate. Open-set web-genre evaluation makes unknown-class rejection explicit \citep{pritsos-stamatatos2018open}. Cross-dataset experiments examine how trained encoders and zero-shot LLMs behave beyond a single collection \citep{kuzman-etal2023automatic}. Definition-guided shared-task systems use label descriptions as inputs rather than treating class names as fixed indices \citep{aragenre2026-overview}. The common issue is the relationship between available supervision, the candidate inventory, and the claim made about generalisation.
+
+\subsection{Definitions as part of the model input}
+
+A definition is a description of a category, not necessarily a typical instance of that category. A short definition of a legal instrument, for example, need not resemble the language or organisation of the instrument itself. Matching a document to a definition therefore involves representational alignment as well as classification. In multilingual settings, the language of the document and the language of the definition can introduce a further mismatch.
+
+The reviewed definition-guided systems address this problem through direct dense retrieval, contrastive adaptation, alternative views of definitions, generated prototypes, definition adapters, and retrieval followed by LLM judgement \citep{aragenre2026-3,aragenre2026-5,aragenre2026-4,aragenre2026-9,aragenre2026-10,aragenre2026-8}. These are alternative ways of providing evidence for a label, not interchangeable implementations of a fixed supervised classifier. Their comparison must distinguish the representation of a category, retrieval of plausible candidates, and the final decision rule.
+
+Definitions also introduce new opportunities for shortcut learning. Shared topical vocabulary may attract a document to a functionally inappropriate label. Unequal description length or specificity can make some candidates easier to retrieve. Generated prototypes may reproduce a generator's preferred style rather than the diversity of natural examples. We therefore propose evaluating description quality and sensitivity alongside document-level accuracy: paraphrase definitions, vary candidate order, document any manually added cues, and separate candidate recall from reranker performance. These are controls motivated by the formulation of the task, rather than established properties of every definition-guided model.
+
+\subsection{A methodological illustration from Arabic}
+
+AraGenre 2026 illustrates the joint effect of changing label support, granularity, and language alignment \citep{aragenre2026-overview}. Arabic segments are assigned a broad and a specific genre using English names and definitions. The shared-task overview reports 140 labelled training examples covering seven specific genres, 110 development examples covering six different specific genres, and 27,972 natural final segments covering 74 specific genres absent from both labelled inventories. The six broad branches are Informative, Creative, Interactive, Learning, Legal, and Religious. Final inputs include Modern Standard Arabic, Classical Arabic, and dialectal material.
+
+The absence of final specific labels from the labelled splits prevents a conventional fixed-label classifier from learning those outputs through the supplied supervision alone. It does not establish that the categories, their definitions, or related documents were absent from model pretraining or external resources. The experiment should therefore be interpreted as definition-guided transfer relative to the task's labelled splits, rather than proof of unrestricted novelty to the model.
+
+The overview reports mean broad macro-F1 of 0.6509 and mean specific macro-F1 of 0.3238 across 17 final teams. These are descriptive averages over heterogeneous submitted systems, not estimates of a controlled architectural effect. They indicate that locating a broad communicative family was more successful than distinguishing its fine-grained members in this evaluation. Several system accounts also describe deterioration between development and final evaluation \citep{aragenre2026-5,aragenre2026-6,aragenre2026-9}. Because label inventory, candidate count, naturalness, and linguistic diversity change together, that contrast does not isolate a single cause such as overfitting, cross-lingual failure, or definition sensitivity.
+
+The benchmark supplies a useful example of interacting difficulties, but it is not a controlled test of all of them. Its evidence complements topic-controlled experiments, cross-corpus comparison, and multilingual register evaluation; it does not replace those designs. \ref{app:evidence} records the documented system families using the same fields as the rest of the collection, without reproducing official ranks or treating multiple entries from one task as independent evidence about the field.
+
+\subsection{What should be separated in evaluation?}
+
+Three distinctions follow. First, inductive prediction of a new document differs from transductive adaptation to an available unlabelled batch. Pseudo-labelling or normalising scores over that batch can be legitimate, but uses information unavailable to a strictly per-instance method \citep{aragenre2026-2,aragenre2026-4}. The comparison must state which setting is intended.
+
+Second, hierarchical consistency differs from accuracy. Deriving a parent from the chosen child guarantees a valid path, but a wrong child within the correct family still yields the correct parent. Only cross-family child errors necessarily become parent errors under this rule. Conversely, hard broad-first gating can exclude the correct child after an incorrect parent decision. Evaluation should therefore distinguish sibling and cross-family errors and report how the two levels are decoded.
+
+Third, unfamiliar labels do not by themselves remove source, topic, or interface dependence. A model can adapt to a characteristic definition style, option order, or leaderboard signal without seeing labelled examples of the final classes. The appropriate response is to version descriptions and prompts, disclose model selection, and test which aspects of the interface the result depends on. The general contribution of definition-guided evaluation is an explicit account of label-side information, not an assumption that natural-language descriptions guarantee communicative understanding.
+
+\section{Evaluation: from a single score to an evidence profile}
+\label{sec:evaluation}
+
+\subsection{Define the claim before choosing the split}
+
+An evaluation is informative only relative to a claim. If the claim is interpolation within a fixed collection, a stratified random split may be adequate after deduplication. If the claim is use on new websites, the split must hold out websites. If the claim is topic-independent genre recognition, topic distributions must be controlled or crossed. If the claim is zero-shot transfer without target-language supervision, target-language annotations must not enter training, model selection, or prompt construction. Few-shot and multilingual-supervised settings should state their target-language supervision separately. If the claim is open-world operation, unknown or definition-only labels must be present.
+
+This principle is more precise than a generic call for ``out-of-domain'' testing. The changed variable should be stated and other changes measured. Work on stable classification varies topic while preserving labels \citep{petrenz-webber-2011-squibs,roussinov-sharoff-2023-bert}; cross-lingual studies change language \citep{petrenz-2012-cross,repo-etal-2021-beyond}; historical studies change period, production, and often layout \citep{danilova-soderfeldt-2025-classifying}; AraGenre changes the fine-grained label inventory, definition set, data naturalness, and scale \citep{aragenre2026-overview}. Calling all four simply \term{OOD} loses the source of evidence.
+
+
+The evaluation claim must also specify the type of measurement target. For categorical genre classification, the target is membership in an operationally defined category. For empirically derived linguistic dimensions, evaluation concerns the stability of feature associations, the reproducibility of the dimensional structure, and the interpretation of document-level scores. For predefined functional dimensions, the target is an annotated degree of communicative function. Evaluation should therefore examine agreement with independently obtained functional judgements and the recovery of multidimensional profiles. These targets require different forms of validation, even when they are applied to the same collection of texts.
+
+
+\subsection{A claim-specific evaluation matrix}
+
+Table~\ref{tab:evaluation} links common claims to the evaluations and reporting needed to examine them. The relevant rows should be selected according to the intended use; the table is a framework for specifying evidence, not a requirement that every study implement every test.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Claim-specific evaluation matrix for genre classification. Each row applies when the corresponding capability is claimed.}
+\label{tab:evaluation}
+\begin{tabularx}{\textwidth}{@{}p{0.17\textwidth}p{0.25\textwidth}YY@{}}
+\toprule
+Axis & Split or intervention & Reporting for the claim & Question answered \\
+\midrule
+In-distribution & Deduplicated, group-aware random split & Accuracy or micro-F1, macro-F1, per-class P/R/F1 & Can the model reproduce labels under the sampled distribution? \\
+Topic & Crossed or held-out topics within genres & Per-topic and aggregate change from in-topic performance & Does genre prediction survive changed subject matter? \\
+Source & Held-out sites, publishers, templates, or corpora & Group-wise scores and source-only baseline & How far does performance transfer beyond the held-out provenance? \\
+Language & Zero-shot and few-shot target-language tests & Per-language scores, target-label use, script and variety coverage & Which evidence transfers across languages? \\
+Time & Forward or held-out-period evaluation & Per-period performance and OCR/extraction audit & Does the model survive changing conventions and production? \\
+Label space & Unknown labels and/or definition-only labels & Rejection quality, candidate recall, hierarchical scores & Can the system recognise unsupported or unseen genres? \\
+Linguistic dimensions & Independent samples; replication or application of a fixed factor structure & Factor-loading congruence, score stability, functional interpretation & Are the empirically derived linguistic dimensions reproducible? \\
+Functional dimensions & Independently annotated ordinal or continuous functional targets & Dimension-specific agreement and error; functional-profile similarity & Does the model recover the degree of each communicative function? \\
+Segmentation & Documents with annotated functional boundaries and segment labels & Boundary detection and segment-level classification scores & Can the model identify and classify internal functional variation? \\
+Calibration & Natural class distribution and shifted groups & Brier score or ECE, reliability plots, risk--coverage curve & When should predictions be trusted or rejected? \\
+Evidence & Cue removal and counterfactual preservation tests & Performance and prediction changes under each intervention & Which signals drive decisions? \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+No one benchmark must instantiate every axis. A paper should select the axes licensed by its claim and say which remain untested. This makes a narrow, well-designed study more credible than a broad claim supported only by a random split.
+
+\subsection{Metrics for categorical, dimensional, hierarchical, and open settings}
+
+Class imbalance makes accuracy and micro-F1 insufficient. Macro-F1 gives equal weight to labels, but becomes unstable when rare classes have very few test instances. It should be accompanied by support and per-class precision and recall. Confidence intervals should respect grouping, using a website-, document-, or source-level bootstrap where instances within groups are dependent.
+
+For multi-label data, a study should report class-based and example-based measures and state how thresholds were chosen. Exact match is informative but severe; micro-averaging can hide rare labels. Label cardinality, the frequency of hybrid documents, and the treatment of unlabelled or \term{Other} instances are part of the result. 
+For soft labels representing distributions of annotator judgements, proper scoring rules, such as the Brier score or logarithmic loss, can evaluate predicted distributions without forcing a single gold category. Such distributions should be distinguished from functional membership scores, which describe the strength of individual communicative functions and need not sum to one.
+
+
+Hierarchical tasks require more than averaging broad and specific macro-F1. The two levels should be reported separately, along with the frequency of parent--child inconsistency if the decoder permits it. A system should reveal whether broad labels were predicted directly or inherited from the specific choice. Error analysis should separate wrong-family errors from wrong-sibling errors. Structure-aware distance can supplement, but not replace, level-specific scores because a taxonomy edge is not guaranteed to represent equal semantic distance.
+
+Open-set evaluation must assess both known-class recognition and unknown detection. Thresholds should be selected without the final unknown classes. Risk--coverage curves are useful when the model can abstain: as low-confidence cases are removed, the error among retained predictions should fall. Definition-guided evaluation adds candidate-retrieval recall and sensitivity to definition paraphrase, order, and visibility. A reranker cannot recover a correct label absent from its shortlist.
+
+
+Dimensional representations require evaluation measures appropriate to the origin and scale of their targets. For empirically derived linguistic dimensions, stability can be examined through the reproducibility of factor loadings and document-level scores across independently sampled collections. For predefined functional dimensions, annotation reliability and predictive performance should be reported separately for each dimension. Ordinal targets can be evaluated using weighted Cohen's kappa for paired judgements, ordinal Krippendorff's alpha for annotation reliability, and absolute ordinal error where distances between adjacent levels are meaningful. Continuous targets can be assessed using mean absolute error, correlation, and measures of absolute agreement where appropriate. Comparisons of complete functional profiles, for example through cosine similarity or normalised Euclidean distance, can supplement dimension-level results, provided that differences in scale and the relative importance of individual dimensions are made explicit.
+
+
+
+\subsection{Statistical uncertainty and model comparison}
+
+Genre datasets often contain rare classes and dependent groups, so point estimates can be unstable. Confidence intervals should be based on the unit that was independently sampled. Resampling individual sentences from the same document, pages from the same website, or articles from the same issue understates uncertainty when those instances share style and provenance. A grouped bootstrap over sites, documents, publications, or time blocks is more appropriate when the test population was sampled at that level.
+
+Random seeds also matter. Repeated resampling in unrestricted-web register analysis reveals variation in both aggregate performance and class-specific features \citep{laippala-etal2021exploring}. Repeated model fits are central to the stable-attribution procedure of \citet{ronnqvist-etal-2022-explaining}. These examples support reporting mean and dispersion over independent training runs when optimisation is stochastic, while retaining every per-class result. A small average difference without an uncertainty estimate should not be described as a robust method advantage.
+
+Model selection can create further optimism. Hyperparameters, prompts, thresholds, retrieval depth, and class-specific corrections selected against one public leaderboard are part of the fitted procedure. The final score remains valid for the submitted system, but it is no longer an untouched estimate for every design decision explored. Shared-task reports should disclose the selection path, and post-hoc ablations should be distinguished from configurations fixed before final evaluation. The distinction concerns access to selection feedback, irrespective of the benchmark or model family.
+
+\subsection{Baselines that expose the task}
+
+A contemporary study should not use only a large encoder as its baseline. Different baselines diagnose different weaknesses:
+
+\begin{itemize}[leftmargin=*]
+    \item a class-prior and length baseline exposes imbalance and document-size cues;
+    \item a word or subword TF--IDF model estimates lexical and topical separability;
+    \item a character $n$-gram model captures morphology, punctuation, and boilerplate;
+    \item a function-word, part-of-speech, or syntactic model estimates performance from less directly topical signals;
+    \item a URL, host, or source-only model quantifies provenance leakage where such metadata exist;
+    \item a multilingual encoder tests learned contextual transfer;
+    \item a label-definition similarity baseline establishes the value of semantic descriptions for unseen labels;
+    \item a prompted LLM baseline should be frozen with version, prompt, decoding parameters, and option order recorded.
+\end{itemize}
+
+The purpose is not to maximise the number of systems. It is to locate where the task's predictive information resides. Retrieval formulations \citep{stein-eissen2008retrieval}, URL-only models \citep{jebari2014pure,abramson-aha2012whats}, and text-internal models \citep{shavrina2018genre} become diagnostic controls when placed in the same evaluation.
+
+\subsection{Reproducibility for LLM and transductive systems}
+
+LLM-based experiments require a reproducibility record beyond a model family name. The exact model identifier and access date, complete system and user prompts, label and definition text, example-selection procedure, candidate order, decoding parameters, number of samples, aggregation rule, retry policy, and any moderation or tool calls should be retained. Token use, latency, and monetary or hardware cost should be reported when they materially constrain replication. For locally hosted models, precision, quantisation, context length, and inference framework can change behaviour.
+
+Definition-guided evaluation adds versioned label data to this record. A spelling correction, longer description, translated gloss, or changed order modifies the classifier input. Sensitivity tests should paraphrase definitions, rotate options, and compare full-taxonomy with retrieved-candidate prompting. These diagnostics separate dependence on candidate presentation from recognition of the text itself.
+
+Transductive methods use the unlabelled test collection to estimate score distributions, class frequencies, or pseudo-labels. This can be valid when the deployment setting provides a fixed batch, but the method should be named and compared with an inductive alternative. It should not use hidden gold labels, and evaluation should distinguish per-batch adaptation from prediction of a single new document. The information available to the complete prediction procedure, rather than the name of its final classifier, determines whether the setting is inductive or transductive.
+
+\subsection{Error analysis and reporting}
+
+Confusion matrices should be interpreted against label definitions and support. Common error types include sibling ambiguity, hybrid text, insufficient context, wrong unit, topical attraction, source/template attraction, dialect or OCR failure, and genuinely unsupported labels. Samples should be drawn by a documented procedure rather than selected only for vividness.
+
+For each dataset, papers should report collection method, time, source grouping, language varieties, text extraction, deduplication, label definitions, annotator training, number of annotators, agreement by class where possible, multi-label policy, and exclusion rules. For each model, they should report input truncation, metadata availability, class weighting, threshold selection, external data, synthetic data, model and API version, and compute. These details are not clerical. In genre classification they determine which cues the model could exploit.
+
+Finally, test-set reuse deserves explicit treatment. Public leaderboards support comparison but can turn aggregate feedback into a model-selection signal. Shared-task system descriptions should state how many submissions informed component selection and distinguish preregistered configurations from post-evaluation audits. Repeated test-set feedback should be treated as part of the documented selection procedure rather than as an independent evaluation of every explored configuration.
+
+Table~\ref{tab:reporting} consolidates the minimum reporting items implied by this section. It is intended as a checklist for authors and reviewers, not as a requirement that every study test every possible shift.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Reporting checklist for genre-classification studies.}
+\label{tab:reporting}
+\begin{tabularx}{\textwidth}{@{}p{0.18\textwidth}Y@{}}
+\toprule
+Area & Minimum information \\
+\midrule
+Construct & Operational definition of genre or register; distinctions from topic, domain, source, style, and medium; intended use. \\
+Taxonomy & Full labels, definitions, hierarchy, multi-label policy, \term{Other}/unknown policy, and version; crosswalk rationale when datasets are merged. \\
+Population & Collection sources, dates, languages and varieties, sampling procedure, extraction pipeline, exclusions, and intended target population. \\
+Annotation & Unit, annotator expertise, guidelines, number of judgements, adjudication, class-wise agreement where feasible, and treatment of uncertainty. \\
+Splits & Exact unit and grouping, deduplication, train/development/test relation, changed factors, and overlap checks. \\
+Inputs & Text span and truncation, URL/HTML/layout/source metadata, definitions, external data, synthetic data, and language processing. \\
+Model & Architecture and version, training objective, class weighting, thresholds, seeds, compute, and selection procedure. \\
+LLM procedure & Exact prompts, examples, candidate order, decoding, sampling and aggregation, model access date, cost, and transductive use. \\
+Results & Macro and micro measures where appropriate, per-class support and P/R/F1, uncertainty over groups or runs, calibration, and hierarchical or open-set components. \\
+Diagnosis & Source-only and lexical controls, named shift tests, confusion analysis, counterfactual or cue-removal tests, and sampled qualitative errors. \\
+Application & Gold, predicted, shuffled, and absent-genre ablations where a downstream benefit is claimed. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Why genre labels matter downstream}
+\label{sec:applications}
+
+Genre classification is often justified by downstream utility. That justification should be demonstrated rather than assumed, because an imperfect label can help, do nothing, or amplify bias depending on the consumer.
+
+A downstream experiment supplies stronger evidence when it separates four conditions. Gold genre labels estimate the value of the representation if classification were perfect. Predicted labels estimate the attainable value of the complete pipeline. Shuffled labels control for added parameters, grouping, or accidental regularisation. A no-genre condition supplies the operational baseline. Comparing topic and source metadata can further test whether the gain is specifically attributable to genre rather than any correlated partition of the data. Few studies contain this complete design, so the application evidence below is interpreted within the ablations each source actually reports.
+
+\subsection{Retrieval, crawling, and document access}
+
+Genre-aware information retrieval allows a user to distinguish, for example, an explanation from an advertisement or a report from an opinion on the same topic. Retrieval-based genre models treat categories through similarity to genre representations \citep{stein-eissen2008retrieval}. URL-only prediction has been applied to focused crawling where content may not yet have been downloaded \citep{priyatam-etal2013dont}. A domain--genre pipeline can first isolate medical material and then distinguish document types within it \citep{hahn-wermter-2004-pumping}.
+
+These applications tolerate different evidence from a linguistic study. If the operational goal is efficient crawling, URL paths may be appropriate even if they are source-specific. Evaluation should then measure retrieval yield, precision, bandwidth, and transfer to new sites. The claim should remain about the pipeline's utility, not universal genre understanding.
+
+\subsection{Machine translation and parsing}
+
+Genre predicts variation that affects NLP components. In statistical machine translation, document-level genre-revealing features can replace manual subcorpus labels and yielded improvements of up to 0.9 BLEU in two two-genre test settings \citep{van-der-wees-etal-2015-translation}. The result supports genre-sensitive adaptation in that experimental scope; it does not establish the same effect for modern neural translation, arbitrary language pairs, or fine-grained schemes.
+
+In cross-lingual dependency parsing, genre metadata has been used as weak supervision for selecting training instances. \citet{muller-eberstein-etal-2021-genre} report gains over random, metadata-only, and embedding-only selection for low-resource targets. Later auditing shows that Universal Dependencies genre metadata can be inconsistent and that clusters intended to represent a target genre may contain mixtures \citep{danilova-stymne-2023-ud}. The two findings together are important: genre can be useful supervision, but the quality and granularity of the label directly affect the conclusion. More general work on domain-similarity measures for parsing likewise shows why provenance, topic, and genre should not be conflated \citep{plank-van-noord-2011-effective}.
+
+\subsection{Summarisation, extraction, and data construction}
+
+Genre can constrain where important information occurs and how a document is organised. Joint prediction of news structure and news elements improves a neural summarisation system in the study of \citet{dai-huang-2021-joint}. The benefit comes from a task-specific representation of news organisation, not merely a global document label.
+
+The relationship can also run in the opposite direction: summarisation changes the text presented to a genre classifier. On Brown Corpus fiction versus non-fiction, \citet{jain-etal2023novel} compare extractive and abstractive summaries using part-of-speech features and classical classifiers, reporting stronger preservation of classification performance for extractive summaries in their setting. This narrow experiment is useful as a reminder that preprocessing can remove or rewrite genre cues; a summary is not a neutral shorter copy of its source.
+
+For web content extraction, a predicted article-versus-list-view distinction selects a specialised extractor and improves the end-to-end result \citep{nguyen-hoang-etal-2018-genre}. For question--answer resource construction, register classification first retrieves documents likely to contain question--answer exchanges; token classification then extracts spans. This pipeline produces a Finnish web QA dataset with more than 200,000 pairs \citep{eskelinen-etal-2024-building}. These cases connect genre prediction to concrete processing objectives. The strength of any claim about its specific contribution still depends on the comparisons and ablations reported by the source.
+
+\subsection{Corpus curation and language-model pretraining}
+
+Genre metadata can make web corpora inspectable, filterable, and comparable \citep{sharoff2021genre,kuzman-etal-2023-get,laippala-etal-2022-towards}. This is increasingly consequential because web corpora train foundation models. Corpus-cleaning research emphasises that crawling, language identification, deduplication, boilerplate removal, and genre annotation jointly determine resource quality \citep{suchomel2020better}.
+
+The relationship is not a simple quality hierarchy in which one genre is good and another bad. \citet{myntti-etal2025register} train small generative models on register-filtered data and find substantial downstream differences among register compositions. In their experiments, no individual register outperforms the full dataset across the board, while selected combinations can improve performance and individual registers show distinct strengths and weaknesses. The study supports register as an explanatory and curation variable, but also cautions against universal filtering rules: its experiments are in English, use a particular web source and benchmark suite, and may be affected by residual extraction or benchmark contamination.
+
+Register and topical genre can also provide complementary metadata. \citet{myntti-etal-2024-intersecting} classify a large English web sample using a CORE-style register scheme and a literary or subject-oriented genre scheme, then analyse their intersections. The imperfect mapping is the point: an interactive discussion can concern many subjects, and a subject category can contain several communicative registers. For corpus curation, a multidimensional metadata record is therefore often more informative than one overloaded label.
+
+Predicted metadata can nevertheless institutionalise model error. Filtering out a predicted category changes the training distribution, and class-specific false positives can remove legitimate varieties disproportionately. Aggregate composition estimates can also be biased when calibration differs by language or source. Curation policies should therefore publish retained proportions, classifier uncertainty, and downstream results by language and task rather than treating one genre list as a general definition of quality.
+
+
+\section{Cross-cutting synthesis: answers to the research questions}
+\label{sec:synthesis}
+
+The six research questions can now be answered by distinguishing the target being measured, the evidence available to a model, and the conditions under which that evidence remains useful.
+
+\subsection{RQ1: What does genre denote in NLP?}
+
+Genre is most coherently treated here as a conventional communicative activity recognised through purpose, situation, organisation, and form. Register analysis places greater emphasis on situationally related linguistic variation; actual datasets may combine these perspectives \citep{kessler-etal-1997-automatic,egbert-etal2015developing,sharoff2021genre}. Topic, source, and medium can correlate with genre without being equivalent to it. The operational requirement is therefore to state what the labels represent and which cues are legitimate for the intended use. The evidence supports a measurement account, not a universal vocabulary imposed on every research tradition.
+
+\subsection{RQ2: How do representations of genre alter the task?}
+
+A flat label, hierarchical path, multi-label assignment, empirically derived linguistic dimension, and predefined functional dimension preserve different distinctions. Linguistic dimensions characterise patterns of feature co-occurrence, whereas functional dimensions represent degrees of predefined communicative functions \citep{biber1988variation,sharoff2018functional}. Hierarchies support multiple granularities; multi-label and dimensional schemes retain aspects of hybridism; open and definition-guided settings change what the model must do when labelled support is missing \citep{sharoff2018functional,pritsos-stamatatos2018open,henriksson-etal-2024-discrete}. No representation is uniformly preferable. The appropriate choice depends on the classification unit, annotation evidence, and downstream decision. Comparisons must preserve those differences rather than treating every output as an interchangeable genre label.
+
+\subsection{RQ3: What do existing datasets allow us to infer?}
+
+Selected exemplars test discrimination among relatively clear class members. Unrestricted-web data also test the coverage of the taxonomy under noise, imbalance, and mixed functions. Historical and multilingual collections introduce further questions about production conditions, changing conventions, and label equivalence \citep{sharoff-etal-2010-web,kuzman-etal-2022-ginco,danilova-stymne-2023-ud,stahel-etal-2025-bit}. Results consequently describe the population and annotation procedure represented in each benchmark. Direct ranking across datasets is generally uninformative unless labels, sampling, units, metrics, and source overlap have been aligned and documented.
+
+\subsection{RQ4: Which methods work, and what does success reveal?}
+
+Surface, lexical, grammatical, structural, and contextual representations all contain information associated with genre labels. Pretrained encoders broaden multilingual transfer, while LLMs permit description-based and in-context prediction \citep{feldman-etal2009part,cimino-etal-2017-identifying,repo-etal-2021-beyond,kuzman-etal2023automatic}. A high score identifies a successful prediction procedure under its evaluation conditions; it does not identify the cause of that success. Source-only, lexical, grammatical, contextual, and definition-similarity controls are valuable because they distinguish competing explanations for the result.
+
+\subsection{RQ5: How robust are current systems?}
+
+Robustness is specific to the factor being varied. Topic-transfer failures recur across classical, pretrained, and instruction-tuned models, whereas multilingual transfer can be effective within compatible annotation schemes \citep{petrenz-webber-2011-squibs,roussinov-sharoff-2023-bert,roussinov-etal-2025-controlling,ronnqvist-etal-2021-multilingual}. Cross-corpus failure may also reflect incompatible label meanings rather than a model defect alone \citep{sharoff-etal-2010-web}. Evidence of transfer across one axis therefore cannot stand in for transfer across another. Unseen-label results add a further dependence on the descriptions and candidate inventory supplied at inference.
+
+\subsection{RQ6: What constitutes credible evaluation?}
+
+Credible evaluation links a stated claim to a suitable population, split, metric, and diagnostic comparison. The framework in Table~\ref{tab:evaluation} identifies which changes a study tests, while Table~\ref{tab:reporting} records the information needed to interpret and reproduce the result. Not every study must test every axis. A narrow claim supported by an appropriate design is more informative than a general claim supported by one random split. The proposed outcome is an evidence profile combining accuracy, stability, uncertainty, hierarchy or openness where relevant, and demonstrated downstream utility.
+
+\section{A research agenda for credible genre classification}
+\label{sec:agenda}
+
+The following priorities translate the synthesis into testable research directions. They are proposals, not a claim that the reviewed literature already supplies all of the required evidence.
+
+\subsection{Design benchmarks around named invariances}
+
+Benchmark construction should begin by specifying which changes ought to preserve the target distinction. Topic, source, author, language, period, length, layout, and extraction quality need not all be invariant for every application. Once the intended invariances are stated, group identifiers and multiple test conditions can expose dependence on particular factors. Topic-controlled and cross-corpus studies provide complementary precedents: the former varies subject matter, while the latter probes both collection dependence and the comparability of label semantics \citep{petrenz-webber-2011-squibs,sharoff-etal-2010-web,roussinov-sharoff-2023-bert}.
+
+Where feasible, a factorial design should include multiple topics within each genre and multiple genres within each topic. Where natural coverage is sparse, controlled rewrites may provide diagnostics, but their communicative function must be checked and their results kept separate from performance on naturally occurring documents. Versioned texts or lawful identifiers, source groups, extraction outputs, annotations, crosswalks, and evaluation code would allow later work to test additional invariances without reconstructing the collection.
+
+\subsection{Evaluate label descriptions and open-world decisions}
+
+Definitions should be treated as versioned data. A useful description specifies communicative purpose, relevant participants, conventional organisation, boundary cases, and exclusions. Comparability among sibling definitions matters as much as the detail of any individual description. Independently written paraphrases, changes in candidate order, and topical distractors can test whether performance depends on one wording or presentation.
+
+The evaluation should separate known-class recognition, unknown rejection, candidate retrieval, and selection among newly described labels. These components address different errors and require different controls. Open-set evaluation and confidence-aware modelling offer starting points \citep{pritsos-stamatatos2018open,lepekhin-sharoff-2022-estimating}; definition-guided prediction adds the need to inspect label representations themselves. Systems should be compared under explicit access rules for external data, generated examples, unlabelled batches, and model-selection feedback.
+
+\subsection{Represent hybridism and communicative equivalence}
+
+One label per document is appropriate only when the unit and application support that simplification. Segment-level labels, document-level mixtures, and continuous functional annotations can preserve distinctions hidden by a dominant-category decision. Register segmentation and situational analysis provide concrete directions for developing such representations \citep{henriksson-etal-2025-analyzing,henriksson-etal-2024-discrete,sharoff2018functional}. 
+Future benchmark designs should distinguish functional gradience, hybrid membership, internal functional variation, and annotation uncertainty. These properties can coexist but require different annotation procedures and evaluation measures. Evaluation should distinguish boundary detection from segment labelling, assess functional predictions at the dimension level, and retain distributions of annotator judgements separately from functional membership scores. Such distinctions would allow models to represent complex communicative activities without treating every non-categorical output as evidence of uncertainty.
+
+
+Multilingual extension introduces a related representational choice. Researchers should examine whether a communicative activity is recognised in each setting, whether a shared definition is adequate, and whether its linguistic realisations can be transferred. Local expertise and small annotation pilots are needed to investigate the first two questions; zero-shot, few-shot, and joint-training comparisons address the third. Broad shared parents can support comparison without removing culturally specific categories. The multilingual CORE tradition and instance-level metadata repair provide complementary foundations \citep{repo-etal-2021-beyond,henriksson-etal2024automatic,danilova-stymne-2023-ud}.
+
+\subsection{Audit the different roles of LLMs}
+
+Classification, annotation, prototype generation, and adjudication are distinct measurement roles. An LLM that performs well in one role should not be assumed reliable in another. Human-labelled audits should sample across classes, ambiguity, language varieties, and production conditions. Complete prompts, versions, decoding settings, candidate order, and aggregation procedures should be retained, and generated training material should be distinguishable from natural evaluation data.
+
+Existing uses in situational annotation, historical classification, and question--answer construction offer contrasting settings in which to test these requirements \citep{henriksson-etal-2024-discrete,danilova-soderfeldt-2025-classifying,eskelinen-etal-2024-building}. Prompting studies further show the value of stating which indicators should be used or ignored rather than assuming that generic reasoning instructions remove topic dependence \citep{roussinov-etal-2025-controlling}. Future work should examine both document-side shortcuts and dependence on the evaluation interface.
+
+\subsection{Establish downstream value through controlled comparisons}
+
+Genre metadata should be justified through the decision it improves. Comparisons with gold genre, predicted genre, shuffled genre, and no genre can separate the potential value of a representation from classifier error and from incidental effects of extra inputs. Topic and source controls are needed where they provide plausible alternative explanations. The exact randomisation and matching procedure should be specified; a shuffled-label control alone does not establish that every confound has been removed.
+
+Translation adaptation, dependency parsing, summarisation, extraction, and question--answer construction demonstrate several ways in which genre information can enter a pipeline \citep{van-der-wees-etal-2015-translation,muller-eberstein-etal-2021-genre,dai-huang-2021-joint,nguyen-hoang-etal-2018-genre,eskelinen-etal-2024-building}. For pretraining and corpus curation, the intervention should additionally report how filtering changes topic, source, language variety, and predicted class proportions. Register-mixture experiments motivate comparing compositions rather than assuming a universal ranking of genres by quality \citep{myntti-etal2025register}.
+
+\subsection{Report uncertainty and unsuccessful transfer}
+
+Negative results constrain explanations of genre learning. Corpus-comparability failures, topic-sensitive models, and uneven augmentation effects identify limits that an isolated in-domain improvement can conceal \citep{wolters-kirsten-1999-exploring,sharoff-etal-2010-web,roussinov-sharoff-2023-bert}. Studies should report class support, per-class confusion, uncertainty across independent groups or runs, unsuccessful transfer conditions, and material computational costs. These reports would make the proposed evidence profiles useful for comparison across research programmes rather than only within one benchmark.
+
+\section{Limitations of this survey}
+\label{sec:limitations}
+
+The evidence base is designed as a critical rather than exhaustive
+systematic review. The search strategy, thematic query families,
+selection criteria, and retained bibliography are documented in
+Section~\ref{sec:method}, making the scope and composition of the 109-item collection
+explicit. Nevertheless, the search was targeted towards NLP, computational linguistics, information science, and corpus research, and prioritised
+accessible full texts. Relevant work indexed under substantially different terminology or published outside these research traditions may therefore be under-represented. The resulting evidence base should be interpreted as a broad, explicitly scoped sample of the literature rather than an exhaustive census of all work related to genre.
+
+The 108 records differ in evidential role and independence. They include classification experiments, resources, conceptual and linguistic analyses, applications, boundary references, theses, and an edited volume. Multiple records can concern the same benchmark or research programme. We therefore do not pool their scores or treat each publication as an independent confirmation of a general claim.
+
+
+The evidence register provides a structured synthesis rather than an independently double-coded extraction of every primary publication. For studies supporting the principal empirical conclusions, the register documents the relevant datasets, languages, prediction targets, model inputs, evaluation designs, reported findings, and methodological limitations. The quantitative comparisons retain their original experimental conditions and source locations. Information that could not be established from the available material is distinguished from information not reported in the original publication. Evidence-role assignments should be interpreted as analytical coding decisions for this survey rather than judgements about the completeness or quality of the original studies.
+
+
+Terminological distinctions are analytical choices. Genre, register, style, domain, and literary subgenre are used differently across research traditions, and some datasets deliberately combine them. We preserve the operational target of each source where it is documented, but other theoretically defensible mappings are possible.
+
+Twelve records concern the same shared task and therefore share a common benchmark, taxonomy, and evaluation setting. Their findings are used within the documented task setting, without treating shared-task participation as independent validation or heterogeneous system comparisons as controlled ablations. Conclusions about particular proprietary LLMs may also change with model versions; the more durable claims concern the evidence and controls required to interpret their use.
+
+Finally, this is a literature synthesis, not an independent replication. We did not rerun classifiers or reconstruct predictions. Data leakage, contamination, annotation errors, and implementation differences that are absent from the source record cannot be independently resolved by this survey. The evaluation framework is a methodological proposal whose usefulness should itself be tested in future studies.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Text genre classification attempts to recover a communicative distinction from observable textual and contextual evidence. The reviewed literature shows why this is more demanding than reproducing a label column. Taxonomies determine which distinctions are represented; sampling and annotation determine which instances exemplify them; and models can use both function-related cues and incidental correlations with topic, source, language, or production conditions.
+
+The principal implication is that advances in modelling should be interpreted alongside advances in measurement. Multilingual encoders and instruction-tuned models broaden the tasks that can be attempted, but transfer across languages, collections, and label inventories introduces additional assumptions about equivalence, supervision, and the information available at inference. A result is informative when those assumptions and its limits are explicit.
+
+This survey brings those concerns together in a construct-centred framework, a claim-specific evaluation matrix, a reporting checklist, and a 109-record evidence register. Progress should be demonstrated through appropriate accuracy measures, stability under the changes relevant to the intended use, transparent treatment of uncertainty and unfamiliar labels, and controlled evidence of downstream value. Such an approach provides stronger evidence for distinguishing successful prediction within a collection from robust recognition of the communicative activities that the labels are intended to represent.
+
+
+\section*{Competing interests}
+The authors declare no competing interests.
+
+\section*{Funding}
+This research received no specific grant from any funding agency, commercial or not-for-profit sectors.
+
+\section*{Data availability statement}
+
+The machine-readable evidence register is publicly available at
+\url{https://github.com/drelhaj/BeyondTopicGenres}.
+Each of the 109 bibliographic records is linked to its corresponding
+entry in Appendix~\ref{app:evidence} through a stable identifier
+(E000--E108) and citation key. The register provides bibliographic
+details, languages, datasets, label granularity, model inputs,
+evaluation and split designs, principal findings, important
+limitations, and evidence roles. No new primary experimental
+dataset was created for this study.
+
+
+
+\section*{Ethics statement}
+Ethical approval was not required because this study synthesises
+published literature and does not involve human participants,
+personal data, or animal subjects.
+
+\clearpage
+\printbibliography
+
+\clearpage
+\appendix
+
+\section{Bibliographic evidence register}
+\label{app:evidence}
+
+Table~\ref{tab:evidence-register} covers all 109 bibliographic records included
+in the survey. The entries retain their original identifiers and are presented
+in identifier order. Biber's \emph{Variation across Speech and Writing}
+\citep{biber1988variation} was added as E000 to preserve the numbering of
+E001--E108. Each entry gives the authors, a concise title, the publication
+year and the venue or source.
+
+\subsection{Coding and interpretation}
+
+Each record is assigned one role according to how the publication contributes
+to the synthesis. The 68 \textbf{direct evidence} records (D) examine the
+prediction or evaluation of communicative text genre or register. The 33
+\textbf{supporting evidence} records (S) contribute resources, annotation
+frameworks, linguistic analyses, methodological studies, surveys or downstream
+applications that inform the classification problem. The eight
+\textbf{boundary evidence} records (B) examine adjacent uses of \emph{genre},
+including literary, film and symbolic-music categories, and help define the
+scope of the survey.
+
+For each study, the register identifies the languages and varieties examined,
+the dataset or population, the unit of analysis and the granularity of the
+classification target. For predictive studies, it also records the model
+inputs, supervision, evaluation design and metrics. The principal finding is
+reported alongside the conditions under which it was obtained and the
+limitations that affect its interpretation. Where the publication leaves a
+partitioning rule or metric undefined, the entry identifies that uncertainty.
+For descriptive and resource studies, the entry describes the analysis or
+annotation procedure used.
+
+The literature cutoff is 8 September 2026. For manuscripts already included
+by that date, the register uses subsequent publication metadata where
+available. For example, E084 gives the 2026 journal publication year, while
+its experimental details and results come from the pre-cutoff version of the
+preprint first circulated in 2024. Records E096--E107 comprise the AraGenre
+task overview and eleven system descriptions. They share a benchmark and are
+interpreted together when assessing evidence for generalisation to unseen
+genre labels.
+
+The accompanying supplementary CSV includes all 109 records, their citation
+keys, primary-source links and the sections, tables or figures used to verify
+each entry.
+
+\input{Beyond_Topic_Evidence_Register}
+
+\end{document}
